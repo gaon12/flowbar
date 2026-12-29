@@ -5,23 +5,26 @@ import { eachWithProgress, mapWithProgress, mapSettled as settle, trackPromise, 
 import { streamWithProgress, webStreamWithProgress } from "./streams.js";
 import { createGroup, task as runTask } from "./tasks.js";
 export function configure(defaultOptions = {}) {
+    function withDefaults(options) {
+        return { ...defaultOptions, ...options };
+    }
     const configured = function configuredFlowbar(input, options = {}) {
-        return flowbar(input, { ...defaultOptions, ...options });
+        return flowbar(input, withDefaults(options));
     };
-    configured.create = (options = {}) => createProgressBar({ ...defaultOptions, ...options });
+    configured.create = (options = {}) => createProgressBar(withDefaults(options));
     configured.wait = (options = {}) => createProgressBar({ ...defaultOptions, ...options, mode: "indeterminate" });
     configured.indeterminate = configured.wait;
     configured.spinner = configured.wait;
-    configured.promise = (work, options = {}) => trackPromise(work, { ...defaultOptions, ...options });
-    configured.mapIterable = (input, mapper, options = {}) => streamResults(input, mapper, { ...defaultOptions, ...options });
-    configured.mapSettled = (input, mapper, options = {}) => settle(input, mapper, { ...defaultOptions, ...options });
-    configured.map = (input, mapper, options = {}) => mapWithProgress(input, mapper, { ...defaultOptions, ...options });
-    configured.each = (input, handler, options = {}) => eachWithProgress(input, handler, { ...defaultOptions, ...options });
-    configured.webStream = (options = {}) => webStreamWithProgress({ ...defaultOptions, ...options });
-    configured.stream = (options = {}) => streamWithProgress({ ...defaultOptions, ...options });
-    configured.group = (options = {}) => createGroup({ ...defaultOptions, ...options });
-    configured.task = (label, handler, options = {}) => runTask(label, handler, { ...defaultOptions, ...options });
-    configured.configure = (options = {}) => configure({ ...defaultOptions, ...options });
+    configured.promise = (work, options = {}) => trackPromise(work, withDefaults(options));
+    configured.mapIterable = (input, mapper, options = {}) => streamResults(input, mapper, withDefaults(options));
+    configured.mapSettled = (input, mapper, options = {}) => settle(input, mapper, withDefaults(options));
+    configured.map = (input, mapper, options = {}) => mapWithProgress(input, mapper, withDefaults(options));
+    configured.each = (input, handler, options = {}) => eachWithProgress(input, handler, withDefaults(options));
+    configured.webStream = (options = {}) => webStreamWithProgress(withDefaults(options));
+    configured.stream = (options = {}) => streamWithProgress(withDefaults(options));
+    configured.group = (options = {}) => createGroup(withDefaults(options));
+    configured.task = (label, handler, options = {}) => runTask(label, handler, withDefaults(options));
+    configured.configure = (options = {}) => configure(withDefaults(options));
     configured.ProgressBar = ProgressBar;
     return configured;
 }

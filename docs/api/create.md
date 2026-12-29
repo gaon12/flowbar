@@ -26,3 +26,10 @@ Pass leave: false when creating the bar to suppress the final line.
 onClose receives the bar, final state and message, even when registered late.
 
 See [state and display controls](state.md).
+
+## Reuse settings
+
+Call `flowbar.configure({ renderer: "silent", total: 5 })` to create a client.
+Calling `client.create({ total: 2 })` changes the total for that bar only.
+The next `client.create()` still uses 5. Call `client.configure({ total: 2 })`
+to give a new client its own default while keeping the original client unchanged.
