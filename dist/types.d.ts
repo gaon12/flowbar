@@ -6,7 +6,7 @@ export type FlowbarAnimation = "spinner" | "marquee" | "bounce" | "pulse";
 export type FlowbarRendererName = "auto" | "terminal" | "plain" | "silent" | "json" | "memory";
 export type FlowbarCharset = "auto" | "unicode" | "ascii";
 export type FlowbarPreset = "tqdm" | "compact" | "verbose" | "minimal";
-export type FlowbarUnit = "item" | "byte" | string;
+export type FlowbarUnit = "item" | "byte" | (string & {});
 export type WritableLike = {
     readonly isTTY?: boolean;
     readonly columns?: number;

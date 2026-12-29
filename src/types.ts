@@ -12,7 +12,8 @@ export type FlowbarCharset = "auto" | "unicode" | "ascii";
 
 export type FlowbarPreset = "tqdm" | "compact" | "verbose" | "minimal";
 
-export type FlowbarUnit = "item" | "byte" | string;
+// Keep editor suggestions for common units while accepting custom labels.
+export type FlowbarUnit = "item" | "byte" | (string & {});
 
 export type WritableLike = {
   readonly isTTY?: boolean;
