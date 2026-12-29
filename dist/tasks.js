@@ -1,6 +1,6 @@
 import { createProgressBar } from "./progress.js";
 import { runWithProgress } from "./runners.js";
-import { inferTotal, isAbortErrorLike } from "./utils.js";
+import { ensureNotAborted, inferTotal, isAbortErrorLike } from "./utils.js";
 export function createGroup(options = {}) {
     const groupOptions = { ...options };
     const bars = new Set();
@@ -30,31 +30,44 @@ export function createGroup(options = {}) {
     };
 }
 export async function task(label, handler, options = {}) {
+    ensureNotAborted(options.signal);
     const root = createProgressBar({
         ...options,
         label,
         mode: "indeterminate",
         status: options.status || "running",
     });
+    async function runStep(label, callback) {
+        ensureNotAborted(options.signal);
+        root.setStatus(label);
+        ensureNotAborted(options.signal);
+        const result = await callback(root);
+        ensureNotAborted(options.signal);
+        return result;
+    }
     const taskApi = {
         bar: root,
         async step(stepLabel, stepHandler) {
-            root.setStatus(stepLabel);
-            return stepHandler(root);
+            return runStep(stepLabel, stepHandler);
         },
         async indeterminate(stepLabel, stepHandler) {
             root.setMode("indeterminate");
-            root.setStatus(stepLabel);
-            return stepHandler(root);
+            return runStep(stepLabel, stepHandler);
         },
         async progress(stepLabel, items, itemHandler, progressOptions = {}) {
+            ensureNotAborted(options.signal);
             const total = progressOptions.total ?? inferTotal(items);
             root.setLabel(stepLabel).setStatus("running").update(0).setTotal(total);
-            await runWithProgress(items, itemHandler, { ...options, ...progressOptions, label: stepLabel, total }, false, root, false);
+            const parent = options.signal;
+            const child = progressOptions.signal;
+            const signal = parent && child ? AbortSignal.any([parent, child]) : (parent ?? child);
+            await runWithProgress(items, itemHandler, { ...options, ...progressOptions, signal, label: stepLabel, total }, false, root, false);
         },
     };
     try {
+        ensureNotAborted(options.signal);
         const result = await handler(taskApi);
+        ensureNotAborted(options.signal);
         if (!root.closed) {
             root.succeed();
         }

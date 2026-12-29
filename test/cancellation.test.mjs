@@ -43,7 +43,7 @@ test("workers can use the shared signal to finish cleanup", { timeout: 2000 }, a
   await assert.rejects(
     flowbar.each(
       [0, 1],
-      async (item, index, bar, signal) => {
+      async (item, _index, _bar, signal) => {
         if (item) throw Error("stop");
         await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
         cleaned = true;
@@ -53,4 +53,54 @@ test("workers can use the shared signal to finish cleanup", { timeout: 2000 }, a
     /stop/,
   );
   assert.ok(cleaned);
+});
+
+test("a cancelled task never starts its handler", async () => {
+  await assert.rejects(
+    flowbar.task("skip", () => assert.fail("started"), { ...options, signal: AbortSignal.abort() }),
+    { name: "AbortError" },
+  );
+});
+test("parent cancellation stops progress even with a separate step signal", async () => {
+  const controller = new AbortController();
+  const visited = [];
+  await assert.rejects(
+    flowbar.task(
+      "parent",
+      async (task) => {
+        await task.progress(
+          "child",
+          [1, 2],
+          (item) => {
+            visited.push(item);
+            controller.abort();
+          },
+          { signal: new AbortController().signal },
+        );
+      },
+      { renderer: "silent", signal: controller.signal },
+    ),
+    { name: "AbortError" },
+  );
+  assert.deepEqual(visited, [1]);
+});
+test("cancelling a step rejects the task and blocks later steps", async () => {
+  const controller = new AbortController();
+  await assert.rejects(
+    flowbar.task(
+      "parent",
+      async (task) => {
+        await assert.rejects(
+          task.step("first", () => controller.abort()),
+          { name: "AbortError" },
+        );
+        await assert.rejects(
+          task.indeterminate("later", () => assert.fail("started")),
+          { name: "AbortError" },
+        );
+      },
+      { ...options, signal: controller.signal },
+    ),
+    { name: "AbortError" },
+  );
 });
