@@ -72,3 +72,5 @@ the signal can still delay rejection. The first error takes priority.
 Flowbar calls iterator.return() when available. If next() is still pending,
 cleanup runs in the background because some generators queue return() behind
 next(). Pass the caller's signal to the data source too if it needs to stop I/O.
+
+A failed read stops queued reads. If closing the bar also fails, onRenderError receives the secondary error. The caller still receives the work error. JSON log records include barId, timestamp in milliseconds, and the label when present. Counters reject overflow before changing state.

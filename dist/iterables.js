@@ -1,5 +1,5 @@
 import { createProgressBar } from "./progress.js";
-import { ensureNotAborted, inferTotal, isAbortErrorLike, isAsyncIterable, isIterable, } from "./utils.js";
+import { ensureNotAborted, inferTotal, isAsyncIterable, isIterable } from "./utils.js";
 export function wrapSyncIterable(input, options = {}) {
     const total = options.total ?? inferTotal(input);
     function* generator() {
@@ -17,12 +17,7 @@ export function wrapSyncIterable(input, options = {}) {
             bar.succeed();
         }
         catch (error) {
-            if (isAbortErrorLike(error)) {
-                bar.cancel("aborted");
-            }
-            else {
-                bar.fail(error);
-            }
+            bar.finishWithError(error);
             throw error;
         }
         finally {
@@ -50,12 +45,7 @@ export function wrapAsyncIterable(input, options = {}) {
             bar.succeed();
         }
         catch (error) {
-            if (isAbortErrorLike(error)) {
-                bar.cancel("aborted");
-            }
-            else {
-                bar.fail(error);
-            }
+            bar.finishWithError(error);
             throw error;
         }
         finally {

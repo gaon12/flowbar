@@ -11,6 +11,7 @@ import type {
 } from "./types.js";
 import {
   assertFiniteNumber,
+  isAbortErrorLike,
   normalizeNonNegativeNumber,
   normalizeOptionalNonNegativeNumber,
   now,
@@ -248,7 +249,7 @@ export class ProgressBar {
     const numericDelta = assertFiniteNumber(delta, "delta");
     normalizeNonNegativeNumber(numericDelta, "delta");
     const previous = this.currentValue;
-    this.currentValue = Math.max(0, this.currentValue + numericDelta);
+    this.currentValue = assertFiniteNumber(this.currentValue + numericDelta, "current");
     this.updateRate(previous, this.currentValue);
     this.syncAnimationTimer();
     this.render(false);
@@ -357,6 +358,19 @@ export class ProgressBar {
 
   succeed(message: unknown = "done"): this {
     return this.finish("success", message);
+  }
+
+  finishWithError(error: unknown): void {
+    try {
+      if (isAbortErrorLike(error)) this.cancel("aborted");
+      else this.fail(error);
+    } catch (secondary) {
+      try {
+        this.normalizedOptions.onRenderError?.(secondary);
+      } catch {
+        /* The caller must receive the original work error. */
+      }
+    }
   }
 
   fail(errorOrMessage?: unknown): this {

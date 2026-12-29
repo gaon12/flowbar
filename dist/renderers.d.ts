@@ -37,7 +37,7 @@ export declare class JsonRenderer implements Renderer {
     register(bar: ProgressBar): void;
     update(bar: ProgressBar, force?: boolean): void;
     finalize(bar: ProgressBar, state: RendererFinishState, message: string, leave: boolean): void;
-    log(_bar: ProgressBar, level: "info" | "warn" | "error", message: string): void;
+    log(bar: ProgressBar, level: "info" | "warn" | "error", message: string): void;
     dispose(): void;
 }
 export declare function isCiEnvironment(): boolean;

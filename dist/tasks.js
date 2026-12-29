@@ -1,6 +1,6 @@
 import { createProgressBar } from "./progress.js";
 import { runWithProgress } from "./runners.js";
-import { ensureNotAborted, inferTotal, isAbortErrorLike } from "./utils.js";
+import { ensureNotAborted, inferTotal } from "./utils.js";
 export function createGroup(options = {}) {
     const groupOptions = { ...options };
     const bars = new Set();
@@ -92,12 +92,7 @@ export async function task(label, handler, options = {}) {
     }
     catch (error) {
         if (!root.closed) {
-            if (isAbortErrorLike(error)) {
-                root.cancel("aborted");
-            }
-            else {
-                root.fail(error);
-            }
+            root.finishWithError(error);
         }
         throw error;
     }

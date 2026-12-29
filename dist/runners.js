@@ -1,7 +1,7 @@
 import { closeIterator, toAsyncIterator } from "./iterables.js";
 import { normalizeConcurrency } from "./options.js";
 import { createProgressBar } from "./progress.js";
-import { ensureNotAborted, inferTotal, isAbortErrorLike, makeAbortError } from "./utils.js";
+import { ensureNotAborted, inferTotal, makeAbortError } from "./utils.js";
 export async function runWithProgress(input, handler, options, collectResults, progressBar, finishBar = true) {
     const size = inferTotal(input);
     const total = options.total ?? size;
@@ -59,7 +59,7 @@ export async function runWithProgress(input, handler, options, collectResults, p
             nextIndex += 1;
             return { done: false, value: result.value, index };
         });
-        iteratorLock = run.catch(() => undefined);
+        iteratorLock = run.catch(stop);
         return run;
     }
     async function worker() {
@@ -101,14 +101,8 @@ export async function runWithProgress(input, handler, options, collectResults, p
         catch {
             /* Preserve the original work error. */
         }
-        if (finishBar) {
-            if (isAbortErrorLike(error)) {
-                bar.cancel("aborted");
-            }
-            else {
-                bar.fail(error);
-            }
-        }
+        if (finishBar)
+            bar.finishWithError(error);
         throw error;
     }
     finally {

@@ -114,8 +114,15 @@ export class JsonRenderer {
         this.options.output.write(`${line}\n`);
         this.options.onRender?.(line, snapshot);
     }
-    log(_bar, level, message) {
-        const line = JSON.stringify({ type: "log", level, message });
+    log(bar, level, message) {
+        const line = JSON.stringify({
+            type: "log",
+            barId: bar.id,
+            label: bar.label,
+            timestamp: Date.now(),
+            level,
+            message,
+        });
         this.options.output.write(`${line}\n`);
         this.options.onRender?.(line, undefined);
     }

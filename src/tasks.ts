@@ -7,7 +7,7 @@ import type {
   FlowbarOptions,
   FlowbarTaskApi,
 } from "./types.js";
-import { ensureNotAborted, inferTotal, isAbortErrorLike } from "./utils.js";
+import { ensureNotAborted, inferTotal } from "./utils.js";
 
 export function createGroup(options: FlowbarOptions = {}): FlowbarGroup {
   const groupOptions = { ...options };
@@ -121,11 +121,7 @@ export async function task<T>(
     return result;
   } catch (error) {
     if (!root.closed) {
-      if (isAbortErrorLike(error)) {
-        root.cancel("aborted");
-      } else {
-        root.fail(error);
-      }
+      root.finishWithError(error);
     }
     throw error;
   }

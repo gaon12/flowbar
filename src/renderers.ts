@@ -127,8 +127,15 @@ export class JsonRenderer implements Renderer {
     this.options.output.write(`${line}\n`);
     this.options.onRender?.(line, snapshot);
   }
-  log(_bar: ProgressBar, level: "info" | "warn" | "error", message: string): void {
-    const line = JSON.stringify({ type: "log", level, message });
+  log(bar: ProgressBar, level: "info" | "warn" | "error", message: string): void {
+    const line = JSON.stringify({
+      type: "log",
+      barId: bar.id,
+      label: bar.label,
+      timestamp: Date.now(),
+      level,
+      message,
+    });
     this.options.output.write(`${line}\n`);
     this.options.onRender?.(line, undefined);
   }

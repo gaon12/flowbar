@@ -62,6 +62,7 @@ export type FlowbarOptions = {
     spinnerFrames?: readonly string[];
     rateSmoothing?: number;
     minElapsedMsForEta?: number;
+    onRenderError?: (error: unknown) => void;
     onRender?: FlowbarRenderCallback;
 };
 export type RequiredNormalizedFlowbarOptions = FlowbarOptions & {

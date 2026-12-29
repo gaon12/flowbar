@@ -2,7 +2,7 @@ import { closeIterator, toAsyncIterator } from "./iterables.js";
 import { normalizeConcurrency } from "./options.js";
 import { createProgressBar, type ProgressBar } from "./progress.js";
 import type { FlowbarHandler, FlowbarMapOptions, FlowbarMapper } from "./types.js";
-import { ensureNotAborted, inferTotal, isAbortErrorLike, makeAbortError } from "./utils.js";
+import { ensureNotAborted, inferTotal, makeAbortError } from "./utils.js";
 
 export type WorkItem<T> =
   | { done: true; value: undefined; index: -1 }
@@ -95,7 +95,7 @@ export async function runWithProgress<T, R>(
       nextIndex += 1;
       return { done: false, value: result.value, index };
     });
-    iteratorLock = run.catch(() => undefined);
+    iteratorLock = run.catch(stop);
     return run;
   }
 
@@ -134,13 +134,7 @@ export async function runWithProgress<T, R>(
     } catch {
       /* Preserve the original work error. */
     }
-    if (finishBar) {
-      if (isAbortErrorLike(error)) {
-        bar.cancel("aborted");
-      } else {
-        bar.fail(error);
-      }
-    }
+    if (finishBar) bar.finishWithError(error);
     throw error;
   } finally {
     options.signal?.removeEventListener("abort", onAbort);

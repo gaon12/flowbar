@@ -1,12 +1,6 @@
 import { createProgressBar } from "./progress.js";
 import type { AsyncIteratorLike, FlowbarOptions } from "./types.js";
-import {
-  ensureNotAborted,
-  inferTotal,
-  isAbortErrorLike,
-  isAsyncIterable,
-  isIterable,
-} from "./utils.js";
+import { ensureNotAborted, inferTotal, isAsyncIterable, isIterable } from "./utils.js";
 
 export function wrapSyncIterable<T>(input: Iterable<T>, options: FlowbarOptions = {}): Iterable<T> {
   const total = options.total ?? inferTotal(input);
@@ -24,11 +18,7 @@ export function wrapSyncIterable<T>(input: Iterable<T>, options: FlowbarOptions 
       completedNormally = true;
       bar.succeed();
     } catch (error) {
-      if (isAbortErrorLike(error)) {
-        bar.cancel("aborted");
-      } else {
-        bar.fail(error);
-      }
+      bar.finishWithError(error);
       throw error;
     } finally {
       if (!completedNormally && !bar.closed) {
@@ -58,11 +48,7 @@ export function wrapAsyncIterable<T>(
       completedNormally = true;
       bar.succeed();
     } catch (error) {
-      if (isAbortErrorLike(error)) {
-        bar.cancel("aborted");
-      } else {
-        bar.fail(error);
-      }
+      bar.finishWithError(error);
       throw error;
     } finally {
       if (!completedNormally && !bar.closed) {

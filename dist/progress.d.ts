@@ -50,6 +50,7 @@ export declare class ProgressBar {
     error(message: unknown): this;
     close(message?: unknown): this;
     succeed(message?: unknown): this;
+    finishWithError(error: unknown): void;
     fail(errorOrMessage?: unknown): this;
     cancel(message?: unknown): this;
     private finish;
