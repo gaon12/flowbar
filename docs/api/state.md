@@ -23,3 +23,11 @@ To replace a live line, pass format: s => s.current + " files".
 To keep the default bar, use formatters with value, rate and eta functions.
 The determinate layout passes numbers, items per second and milliseconds respectively.
 Output is still limited to one terminal line. Final summaries use the standard layout.
+
+## Appearance and saved progress
+
+Use theme: { track: "shaded", accent: "cyan" } with color: true to color filled
+cells. Available accents are red, green, yellow, blue, magenta and cyan. The default
+track is blank. Set etaStyle to "clock" for a local completion time in the standard
+layout. Use current and total from a saved snapshot when creating a new bar to
+resume a counter with fresh timing. Resume the underlying work separately.

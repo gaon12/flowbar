@@ -116,12 +116,14 @@ export function buildDeterminateLine(snapshot: FlowbarSnapshot, width: number): 
   const label = options.label ? `${options.label}  ` : "";
   const amount =
     options.formatters?.value ?? ((value: number) => formatAmount(value, options.unit));
-  const count = amount(current) + "/" + amount(total);
+  const count = `${amount(current)}/${amount(total)}`;
   const elapsed = formatDuration(snapshot.timing.elapsedMs);
   const remaining =
     snapshot.timing.remainingMs == null
       ? "--:--"
-      : (options.formatters?.eta ?? formatDuration)(snapshot.timing.remainingMs);
+      : options.etaStyle === "clock" && snapshot.timing.etaAt != null
+        ? new Date(snapshot.timing.etaAt).toTimeString().slice(0, 8)
+        : (options.formatters?.eta ?? formatDuration)(snapshot.timing.remainingMs);
   const speed = snapshot.timing.ratePerSecond ?? 0;
   const rate = options.formatters?.rate?.(speed) ?? formatRate(speed, options.unit);
   const postfix = stringifyPostfix(snapshot.postfix);
@@ -154,7 +156,13 @@ export function buildDeterminateLine(snapshot: FlowbarSnapshot, width: number): 
     const fixedWidth = displayWidth(`${label}${percent} ||${tail}`);
     const barWidth = width - fixedWidth;
     if (barWidth >= 6) {
-      const bar = makeBar(barWidth, ratio, charset);
+      const raw = makeBar(barWidth, ratio, charset);
+      const filled = raw.trimEnd();
+      const accent = options.theme?.accent;
+      const codes = { red: 31, green: 32, yellow: 33, blue: 34, magenta: 35, cyan: 36 };
+      const head = accent && filled ? colorize(filled, codes[accent], options) : filled;
+      const track = options.theme?.track === "shaded" ? (charset === "ascii" ? "." : "░") : " ";
+      const bar = head + track.repeat(barWidth - filled.length);
       return compactLine(`${label}${percent} |${bar}|${tail}`, width);
     }
     if (tails.length === 0) {

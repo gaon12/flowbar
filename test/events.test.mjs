@@ -19,7 +19,7 @@ test("custom lines fit and cannot add rows", () => {
   const b = f.create({
     renderer: "memory",
     width: 6,
-    format: (s) => s.current + "\nlong line",
+    format: (s) => `${s.current}\nlong line`,
     onRender: (s) => lines.push(s),
   });
   assert.doesNotMatch(lines[0], /\n/);
@@ -31,9 +31,26 @@ test("format counts without replacing the bar", () => {
   const b = f.create({
     renderer: "memory",
     total: 2,
-    formatters: { value: (v) => v + "x" },
+    formatters: { value: (v) => `${v}x` },
     onRender: (s) => lines.push(s),
   });
   assert.match(lines[0], /0x\/2x/);
   b.close();
+});
+
+test("a theme keeps the same width in ASCII output", () => {
+  const lines = [];
+  const bar = f.create({
+    renderer: "memory",
+    width: 70,
+    charset: "ascii",
+    total: 5,
+    current: 2,
+    theme: { track: "shaded", accent: "cyan" },
+    color: true,
+    onRender: (line) => lines.push(line),
+  });
+  assert.match(lines[0], /\x1b\[36m#/);
+  assert.match(lines[0], /\.{3}/);
+  bar.close();
 });

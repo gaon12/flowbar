@@ -78,6 +78,11 @@ export type FlowbarOptions = {
     postfix?: Record<string, unknown>;
     preset?: FlowbarPreset;
     spinnerFrames?: readonly string[];
+    theme?: {
+        track?: "blank" | "shaded";
+        accent?: "red" | "green" | "yellow" | "blue" | "magenta" | "cyan";
+    };
+    etaStyle?: "remaining" | "clock";
     hidden?: boolean;
     delay?: number;
     stallAfter?: number;
