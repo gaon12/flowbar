@@ -8,7 +8,7 @@ Use this import:
 import flowbar, { each, map, task, wait } from "flowbar";
 ```
 
-CommonJS is also supported: `const flowbar = require("flowbar")`; named helpers are properties on the callable wrapper.
+This package uses ESM. In a CommonJS async function, use const { default: flowbar } = await import("flowbar").
 
 Important docs:
 
@@ -24,10 +24,6 @@ Important docs:
 - Task API: docs/api/task.md
 - TypeScript types: docs/api/types.md
 - Terminal behavior: docs/terminal-behavior.md
-- Terminal reliability: docs/terminal-reliability.md
-- Recipes: docs/recipes.md
-- Comparison: docs/comparison.md
-- Release: docs/release.md
 - LLM guide: docs/llm-guide.md
 
 Core examples:
@@ -67,7 +63,5 @@ Rules:
 - ProgressBar public state is read-only; change state through methods.
 - Use named `task` for multi-step workflows; `task.progress` keeps the root alive for later steps.
 - Mapper/handler receives a cancellation signal as its fourth argument; rejection waits for in-flight cleanup.
-- Known totals show ETA from the first usable rate sample, and the bar consumes remaining terminal width before dropping ETA.
-- The unfinished track is blank by default; use `barTrack: "shaded"` for visible track cells.
 - `charset: "ascii"` keeps final markers ASCII-only; `color: true`, `"auto"`, or a named color styles filled progress cells.
 - Use `renderer: "silent"` in tests.

@@ -12,6 +12,8 @@ import flowbar from "flowbar";
 
 ## API Routing
 
+Use the fourth callback argument in map and each to cancel active work. See docs/api/map.md.
+
 - `flowbar(input, options)`: wrap `Iterable` or `AsyncIterable`; see `docs/api/flowbar.md`.
 - `flowbar.create(options)`: manual `ProgressBar`; see `docs/api/create.md`.
 - `flowbar.map(input, mapper, options)`: concurrent map with ordered results; see `docs/api/map.md`.
@@ -101,7 +103,7 @@ await progress.track(pipeline(
 - Mapper or handler failure closes the bar and calls async iterator `return()` when available.
 - `NaN` and `Infinity` are rejected for numeric state and concurrency.
 - `total` and initial `current` must be non-negative.
-- `concurrency` must be at least 1.
+- `concurrency` must be an integer from 1 to 1024.
 - ProgressBar public state is read-only; change state through methods.
 - `group.close()` closes tracked child bars that are still open.
 - `charset: "ascii"` keeps progress and final markers ASCII-only.

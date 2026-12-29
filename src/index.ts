@@ -2,7 +2,7 @@ import { flowbar } from "./iterables.js";
 import { createProgressBar, ProgressBar } from "./progress.js";
 import { eachWithProgress, mapWithProgress } from "./runners.js";
 import { streamWithProgress } from "./streams.js";
-import { createGroup, task } from "./tasks.js";
+import { createGroup, task as runTask } from "./tasks.js";
 import type { FlowbarFunction, FlowbarOptions } from "./types.js";
 
 export function configure(defaultOptions: FlowbarOptions = {}): FlowbarFunction {
@@ -24,39 +24,18 @@ export function configure(defaultOptions: FlowbarOptions = {}): FlowbarFunction 
   configured.stream = (options = {}) => streamWithProgress({ ...defaultOptions, ...options });
   configured.group = (options = {}) => createGroup({ ...defaultOptions, ...options });
   configured.task = (label, handler, options = {}) =>
-    task(label, handler, { ...defaultOptions, ...options });
+    runTask(label, handler, { ...defaultOptions, ...options });
   configured.configure = (options = {}) => configure({ ...defaultOptions, ...options });
   configured.ProgressBar = ProgressBar;
   return configured;
 }
 
-const flowbarApi = flowbar as FlowbarFunction;
+const flowbarApi = configure();
 
-flowbarApi.create = createProgressBar;
-
-flowbarApi.wait = (options = {}) => createProgressBar({ ...options, mode: "indeterminate" });
-
-flowbarApi.indeterminate = flowbarApi.wait;
-
-flowbarApi.spinner = flowbarApi.wait;
-
-flowbarApi.map = mapWithProgress;
-
-flowbarApi.each = eachWithProgress;
-
-flowbarApi.stream = streamWithProgress;
-
-flowbarApi.group = createGroup;
-
-flowbarApi.task = task;
-
-flowbarApi.configure = configure;
-
-flowbarApi.ProgressBar = ProgressBar;
+export const { create, wait, spinner, indeterminate, map, each, stream, group, task } = flowbarApi;
 
 export default flowbarApi;
 
-export { ProgressBar } from "./progress.js";
 export type {
   FlowbarAnimation,
   FlowbarCharset,
@@ -81,3 +60,4 @@ export type {
   RequiredNormalizedFlowbarOptions,
   WritableLike,
 } from "./types.js";
+export { ProgressBar };

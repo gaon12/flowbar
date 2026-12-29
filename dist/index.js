@@ -2,7 +2,7 @@ import { flowbar } from "./iterables.js";
 import { createProgressBar, ProgressBar } from "./progress.js";
 import { eachWithProgress, mapWithProgress } from "./runners.js";
 import { streamWithProgress } from "./streams.js";
-import { createGroup, task } from "./tasks.js";
+import { createGroup, task as runTask } from "./tasks.js";
 export function configure(defaultOptions = {}) {
     const configured = function configuredFlowbar(input, options = {}) {
         return flowbar(input, { ...defaultOptions, ...options });
@@ -15,22 +15,12 @@ export function configure(defaultOptions = {}) {
     configured.each = (input, handler, options = {}) => eachWithProgress(input, handler, { ...defaultOptions, ...options });
     configured.stream = (options = {}) => streamWithProgress({ ...defaultOptions, ...options });
     configured.group = (options = {}) => createGroup({ ...defaultOptions, ...options });
-    configured.task = (label, handler, options = {}) => task(label, handler, { ...defaultOptions, ...options });
+    configured.task = (label, handler, options = {}) => runTask(label, handler, { ...defaultOptions, ...options });
     configured.configure = (options = {}) => configure({ ...defaultOptions, ...options });
     configured.ProgressBar = ProgressBar;
     return configured;
 }
-const flowbarApi = flowbar;
-flowbarApi.create = createProgressBar;
-flowbarApi.wait = (options = {}) => createProgressBar({ ...options, mode: "indeterminate" });
-flowbarApi.indeterminate = flowbarApi.wait;
-flowbarApi.spinner = flowbarApi.wait;
-flowbarApi.map = mapWithProgress;
-flowbarApi.each = eachWithProgress;
-flowbarApi.stream = streamWithProgress;
-flowbarApi.group = createGroup;
-flowbarApi.task = task;
-flowbarApi.configure = configure;
-flowbarApi.ProgressBar = ProgressBar;
+const flowbarApi = configure();
+export const { create, wait, spinner, indeterminate, map, each, stream, group, task } = flowbarApi;
 export default flowbarApi;
-export { ProgressBar } from "./progress.js";
+export { ProgressBar };

@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import flowbar, * as api from "flowbar";
+
+test("the package exports the same helpers as the default function", () => {
+  for (const name of [
+    "create",
+    "wait",
+    "spinner",
+    "indeterminate",
+    "map",
+    "each",
+    "stream",
+    "group",
+    "task",
+    "ProgressBar",
+  ]) {
+    assert.equal(typeof api[name], "function");
+    assert.equal(api[name], flowbar[name]);
+  }
+  const quiet = api.configure({ renderer: "silent" });
+  assert.deepEqual([...quiet([1, 2])], [1, 2]);
+  assert.equal(quiet.create().options.renderer, "silent");
+});
