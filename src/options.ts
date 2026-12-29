@@ -89,6 +89,11 @@ export function normalizeConcurrency(value: unknown): number {
 }
 
 export function normalizeOptions(options: FlowbarOptions = {}): RequiredNormalizedFlowbarOptions {
+  for (const name of ["delay", "stallAfter"] as const) {
+    const value = options[name];
+    if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 2147483647))
+      throw new RangeError(`${name} must be between 0 and 2147483647 milliseconds.`);
+  }
   const output = options.output || process.stderr;
   const renderer = options.renderer || "auto";
   const unit = options.unit || "item";

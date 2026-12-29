@@ -47,3 +47,14 @@ test("each task step starts fresh", () =>
     },
     { renderer: "silent" },
   ));
+
+test("total time survives step resets while the step clock starts over", async () => {
+  const b = f.create({ renderer: "silent" });
+  await sleep(15);
+  b.reset();
+  const { elapsedMs, totalElapsedMs } = b.snapshot().timing;
+  assert.ok(totalElapsedMs - elapsedMs >= 10);
+  b.close();
+  assert.throws(() => f.create({ delay: Infinity }), /delay/);
+  assert.throws(() => f.create({ stallAfter: -1 }), /stallAfter/);
+});

@@ -405,6 +405,8 @@ track is blank. Set etaStyle to "clock" for a local completion time in the stand
 layout. Use current and total from a saved snapshot when creating a new bar to
 resume a counter with fresh timing. Resume the underlying work separately.
 
+The timing object reports elapsedMs for the current step and totalElapsedMs since the bar was created. Both exclude pauses. The final line uses totalElapsedMs. Delay and stallAfter use milliseconds from 0 to 2147483647. Zero disables the option.
+
 # API: flowbar.stream(options)
 
 `flowbar.stream(options)`는 Node.js `Transform` stream을 반환합니다. byte progress에 적합합니다.

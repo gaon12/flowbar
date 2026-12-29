@@ -9,6 +9,8 @@ export class ProgressBar {
     totalValue;
     statusValue;
     postfixValue;
+    createdAt;
+    previousPauses = 0;
     startedAtValue;
     updatedAtValue;
     pausedAt;
@@ -35,7 +37,7 @@ export class ProgressBar {
         this.totalValue = normalizeOptionalNonNegativeNumber(this.normalizedOptions.total, "total");
         this.statusValue = this.normalizedOptions.status;
         this.postfixValue = { ...(this.normalizedOptions.postfix || {}) };
-        this.startedAtValue = now();
+        this.createdAt = this.startedAtValue = now();
         this.updatedAtValue = this.startedAtValue;
         this.sampleValue = this.currentValue;
         this.lastRateAt = this.startedAtValue;
@@ -154,12 +156,13 @@ export class ProgressBar {
             this.pausedAt == null &&
             currentTime - this.lastChange >= this.normalizedOptions.stallAfter;
         const rate = stalled ? 0 : this.ratePerSecond;
-        const remainingMs = this.totalValue != null &&
+        const estimate = this.totalValue != null &&
             rate != null &&
             rate > 0 &&
             elapsedMs >= this.normalizedOptions.minElapsedMsForEta
             ? Math.max(0, (this.totalValue - this.currentValue) / rate) * 1000
             : null;
+        const remainingMs = estimate != null && Number.isFinite(estimate) && this.pausedAt == null ? estimate : null;
         return {
             id: this.id,
             paused: this.pausedAt != null,
@@ -175,6 +178,7 @@ export class ProgressBar {
                 startedAt: this.startedAtValue,
                 updatedAt: this.updatedAtValue,
                 elapsedMs,
+                totalElapsedMs: Math.max(0, activeTime - this.createdAt - this.previousPauses - this.pausedMs),
                 remainingMs,
                 etaAt: remainingMs == null ? null : Date.now() + remainingMs,
                 ratePerSecond: rate,
@@ -358,15 +362,15 @@ export class ProgressBar {
             ? normalizeOptionalNonNegativeNumber(change.total, "total")
             : this.totalValue;
         const options = this.normalizedOptions;
-        const mode = change.mode !== undefined
-            ? normalizeMode(change.mode)
-            : "total" in change
-                ? total != null
-                    ? "determinate"
-                    : options.mode === "determinate"
-                        ? "auto"
-                        : options.mode
-                : options.mode;
+        let mode = options.mode;
+        if (change.mode !== undefined)
+            mode = normalizeMode(change.mode);
+        else if ("total" in change) {
+            if (total != null)
+                mode = "determinate";
+            else if (mode === "determinate")
+                mode = "auto";
+        }
         const status = change.status === undefined ? this.statusValue : String(change.status);
         const label = "label" in change ? String(change.label ?? "") || undefined : options.label;
         const postfix = change.postfix ? { ...change.postfix } : this.postfixValue;
@@ -379,6 +383,8 @@ export class ProgressBar {
         this.postfixValue = postfix;
         if (reset) {
             this.startedAtValue = this.updatedAtValue = now();
+            this.previousPauses +=
+                this.pausedMs + (this.pausedAt == null ? 0 : this.updatedAtValue - this.pausedAt);
             this.pausedAt = undefined;
             this.pausedMs = 0;
             this.frameIndexValue = 0;

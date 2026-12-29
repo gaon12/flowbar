@@ -258,7 +258,7 @@ function buildRawFinalLine(
 ): string {
   const { options } = snapshot;
   const label = options.label || "flowbar";
-  const elapsed = formatDuration(snapshot.timing.elapsedMs);
+  const elapsed = formatDuration(snapshot.timing.totalElapsedMs);
   const suffix = message ? ` | ${message}` : "";
   const successMarker = colorize(options.charset === "ascii" ? "[OK]" : "✔", 32, options);
   const failureMarker = colorize(options.charset === "ascii" ? "[ERR]" : "✖", 31, options);

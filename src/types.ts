@@ -26,6 +26,7 @@ export type FlowbarTiming = {
   readonly startedAt: number;
   readonly updatedAt: number;
   readonly elapsedMs: number;
+  readonly totalElapsedMs: number;
   readonly remainingMs: number | null;
   readonly etaAt: number | null;
   readonly ratePerSecond: number | null;

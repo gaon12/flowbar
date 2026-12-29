@@ -31,3 +31,5 @@ cells. Available accents are red, green, yellow, blue, magenta and cyan. The def
 track is blank. Set etaStyle to "clock" for a local completion time in the standard
 layout. Use current and total from a saved snapshot when creating a new bar to
 resume a counter with fresh timing. Resume the underlying work separately.
+
+The timing object reports elapsedMs for the current step and totalElapsedMs since the bar was created. Both exclude pauses. The final line uses totalElapsedMs. Delay and stallAfter use milliseconds from 0 to 2147483647. Zero disables the option.

@@ -7,6 +7,8 @@ export declare class ProgressBar {
     private totalValue;
     private statusValue;
     private postfixValue;
+    private readonly createdAt;
+    private previousPauses;
     private startedAtValue;
     private updatedAtValue;
     private pausedAt?;
