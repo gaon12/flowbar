@@ -45,6 +45,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "package:check": "node scripts/package-check.mjs",
     "docs:build": "node scripts/docs.mjs --write",
     "docs:check": "node scripts/docs.mjs",
     "bench": "node --expose-gc bench/run.mjs",

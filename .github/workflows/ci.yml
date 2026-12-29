@@ -49,5 +49,5 @@ jobs:
       - name: Generated distribution is current
         run: git diff --exit-code -- dist
 
-      - name: Package dry-run
-        run: npm pack --dry-run
+      - name: Verify the installed tarball
+        run: npm run package:check

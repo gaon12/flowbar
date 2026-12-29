@@ -42,3 +42,5 @@ heap change after garbage collection, output writes and checksums. Heap change i
 a noisy diagnostic, not a leak detector. No timing threshold gates CI.
 
 Run npm run docs:build after editing guides. Run npm run docs:check to verify links, generated files, imports and the runnable examples in the README and quickstart. The build uses the current dist files.
+
+After building, run npm run package:check. It packs the current distribution without prepack, installs the tarball offline in a fresh temporary folder and verifies the public imports, runtime dependencies and CLI byte output. CI runs this after tests to avoid repeating the test suite.
