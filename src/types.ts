@@ -89,6 +89,7 @@ export type FlowbarOptions = {
   postfix?: Record<string, unknown>;
   preset?: FlowbarPreset;
   spinnerFrames?: readonly string[];
+  hidden?: boolean;
   delay?: number;
   stallAfter?: number;
   rateSmoothing?: number;
@@ -157,9 +158,19 @@ export type FlowbarHandler<T> = (
   signal: AbortSignal,
 ) => void | Promise<void>;
 
+export type GroupOptions = FlowbarOptions & { aggregate?: boolean; maxVisible?: number };
+export type GroupChildOptions = FlowbarOptions & { weight?: number };
 export type FlowbarGroup = {
-  create(options?: FlowbarOptions): ProgressBar;
-  wait(options?: FlowbarOptions): ProgressBar;
+  readonly overall?: ProgressBar;
+  summary(): {
+    active: number;
+    success: number;
+    failure: number;
+    cancelled: number;
+    closed: number;
+  };
+  create(options?: GroupChildOptions): ProgressBar;
+  wait(options?: GroupChildOptions): ProgressBar;
   close(): void;
 };
 
@@ -207,7 +218,7 @@ export interface FlowbarFunction {
     options?: FlowbarMapOptions,
   ): Promise<void>;
   stream(options?: FlowbarStreamOptions): FlowbarStream;
-  group(options?: FlowbarOptions): FlowbarGroup;
+  group(options?: GroupOptions): FlowbarGroup;
   task<T>(
     label: string,
     handler: (task: FlowbarTaskApi) => T | Promise<T>,

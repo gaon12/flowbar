@@ -6,34 +6,101 @@ import type {
   FlowbarMapOptions,
   FlowbarOptions,
   FlowbarTaskApi,
+  GroupChildOptions,
+  GroupOptions,
 } from "./types.js";
 import { ensureNotAborted, inferTotal } from "./utils.js";
 
-export function createGroup(options: FlowbarOptions = {}): FlowbarGroup {
-  const groupOptions = { ...options };
-  const bars = new Set<ProgressBar>();
-  function track(bar: ProgressBar): ProgressBar {
-    bars.add(bar);
-    bar.onClose(() => {
-      bars.delete(bar);
+export function createGroup(options: GroupOptions = {}): FlowbarGroup {
+  const { aggregate, maxVisible = Infinity, ...defaults } = options;
+  if (maxVisible !== Infinity && (!Number.isSafeInteger(maxVisible) || maxVisible < 1))
+    throw new RangeError("maxVisible must be a positive integer.");
+  const overall = aggregate
+    ? createProgressBar({
+        ...defaults,
+        total: undefined,
+        current: 0,
+        mode: "counting",
+        unit: "task",
+      })
+    : undefined;
+  const active = new Set<ProgressBar>();
+  const waiting = new Set<ProgressBar>();
+  const counts = { success: 0, failure: 0, cancelled: 0, closed: 0 };
+  let weightSum = 0,
+    progress = 0,
+    unknown = 0;
+  let closing = false;
+  function refresh() {
+    if (!overall || overall.closed) return;
+    if (unknown) overall.update({ mode: "counting", current: counts.success, total: null });
+    else overall.update({ mode: "determinate", current: Math.max(0, progress), total: weightSum });
+  }
+  function create(child: GroupChildOptions = {}) {
+    const { weight = 1, ...settings } = child;
+    if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(weightSum + weight))
+      throw new RangeError("weight must be positive and finite.");
+    const queued = active.size - waiting.size >= maxVisible && !settings.hidden;
+    const listener = settings.onEvent ?? defaults.onEvent;
+    let previous = 0,
+      wasUnknown = false;
+    weightSum += weight;
+    const bar = createProgressBar({
+      ...defaults,
+      ...settings,
+      hidden: queued || settings.hidden || defaults.hidden,
+      onEvent: overall
+        ? (event) => {
+            const { current, total } = event.snapshot;
+            const next =
+              event.type === "success" ? weight : total ? Math.min(1, current / total) * weight : 0;
+            progress += next - previous;
+            previous = next;
+            const missing =
+              total == null && !["success", "closed", "failure", "cancelled"].includes(event.type);
+            unknown += Number(missing) - Number(wasUnknown);
+            wasUnknown = missing;
+            refresh();
+            listener?.(event);
+          }
+        : listener,
+    });
+    active.add(bar);
+    if (queued) waiting.add(bar);
+    bar.onClose((_, state) => {
+      active.delete(bar);
+      counts[state]++;
+      if (!waiting.delete(bar) && !closing) {
+        const next = waiting.values().next().value;
+        if (next) {
+          waiting.delete(next);
+          next.show();
+        }
+      }
+      refresh();
     });
     return bar;
   }
   return {
-    create(childOptions: FlowbarOptions = {}) {
-      const label = childOptions.label || groupOptions.label;
-      return track(createProgressBar({ ...groupOptions, ...childOptions, label }));
-    },
-    wait(childOptions: FlowbarOptions = {}) {
-      return track(createProgressBar({ ...groupOptions, ...childOptions, mode: "indeterminate" }));
-    },
+    overall,
+    create,
+    wait: (child) => create({ ...child, mode: "indeterminate" }),
+    summary: () => ({ ...counts, active: active.size }),
     close() {
-      for (const bar of bars) {
-        if (!bar.closed) {
+      closing = true;
+      const errors: unknown[] = [];
+      for (const bar of active) {
+        try {
           bar.close("group closed");
+        } catch (error) {
+          errors.push(error);
         }
       }
-      bars.clear();
+      if (counts.failure) overall?.fail("child failed");
+      else if (counts.cancelled) overall?.cancel();
+      else if (counts.closed || !counts.success) overall?.close();
+      else overall?.succeed();
+      if (errors.length) throw errors[0];
     },
   };
 }

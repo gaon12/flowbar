@@ -41,6 +41,8 @@ export declare class ProgressBar {
     private restartRate;
     private emit;
     private reportRenderError;
+    hide(): this;
+    show(): this;
     flush(): this;
     pause(): this;
     resume(): this;

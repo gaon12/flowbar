@@ -60,7 +60,8 @@ export class ProgressBar {
         try {
             const show = () => {
                 this.delayTimer = undefined;
-                this.renderer.register(this);
+                if (!this.normalizedOptions.hidden)
+                    this.renderer.register(this);
                 this.syncAnimationTimer();
             };
             const delay = options.delay ?? 0;
@@ -221,6 +222,25 @@ export class ProgressBar {
             /* Observer errors must not replace work errors. */
         }
     }
+    hide() {
+        if (!this.closed && !this.normalizedOptions.hidden) {
+            this.normalizedOptions.hidden = true;
+            this.stopAnimationTimer();
+            if (!this.delayTimer)
+                this.renderer.finalize(this, "closed", "", false);
+        }
+        return this;
+    }
+    show() {
+        if (!this.closed && this.normalizedOptions.hidden) {
+            this.normalizedOptions.hidden = false;
+            if (!this.delayTimer) {
+                this.renderer.register(this);
+                this.syncAnimationTimer();
+            }
+        }
+        return this;
+    }
     flush() {
         this.render(true);
         return this;
@@ -255,11 +275,12 @@ export class ProgressBar {
         if (this.closedValue) {
             return;
         }
-        if (!this.delayTimer)
+        if (!this.delayTimer && !this.normalizedOptions.hidden)
             this.renderer.update(this, force);
     }
     shouldRunAnimation() {
-        return (!this.delayTimer &&
+        return (!this.normalizedOptions.hidden &&
+            !this.delayTimer &&
             !this.closedValue &&
             this.pausedAt == null &&
             this.normalizedOptions.enabled &&
@@ -455,7 +476,7 @@ export class ProgressBar {
                 clearTimeout(this.delayTimer);
                 this.delayTimer = undefined;
             }
-            else
+            else if (!this.normalizedOptions.hidden)
                 this.renderer.finalize(this, state, finalMessage, this.normalizedOptions.leave);
         }
         catch (error) {

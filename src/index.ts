@@ -88,6 +88,8 @@ export type {
   FlowbarTiming,
   FlowbarUnit,
   FlowbarUpdate,
+  GroupChildOptions,
+  GroupOptions,
   RequiredNormalizedFlowbarOptions,
   WritableLike,
 } from "./types.js";

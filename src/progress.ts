@@ -83,7 +83,7 @@ export class ProgressBar {
     try {
       const show = () => {
         this.delayTimer = undefined;
-        this.renderer.register(this);
+        if (!this.normalizedOptions.hidden) this.renderer.register(this);
         this.syncAnimationTimer();
       };
       const delay = options.delay ?? 0;
@@ -250,6 +250,24 @@ export class ProgressBar {
     }
   }
 
+  hide(): this {
+    if (!this.closed && !this.normalizedOptions.hidden) {
+      this.normalizedOptions.hidden = true;
+      this.stopAnimationTimer();
+      if (!this.delayTimer) this.renderer.finalize(this, "closed", "", false);
+    }
+    return this;
+  }
+  show(): this {
+    if (!this.closed && this.normalizedOptions.hidden) {
+      this.normalizedOptions.hidden = false;
+      if (!this.delayTimer) {
+        this.renderer.register(this);
+        this.syncAnimationTimer();
+      }
+    }
+    return this;
+  }
   flush(): this {
     this.render(true);
     return this;
@@ -287,11 +305,12 @@ export class ProgressBar {
     if (this.closedValue) {
       return;
     }
-    if (!this.delayTimer) this.renderer.update(this, force);
+    if (!this.delayTimer && !this.normalizedOptions.hidden) this.renderer.update(this, force);
   }
 
   private shouldRunAnimation(): boolean {
     return (
+      !this.normalizedOptions.hidden &&
       !this.delayTimer &&
       !this.closedValue &&
       this.pausedAt == null &&
@@ -499,7 +518,8 @@ export class ProgressBar {
       if (this.delayTimer) {
         clearTimeout(this.delayTimer);
         this.delayTimer = undefined;
-      } else this.renderer.finalize(this, state, finalMessage, this.normalizedOptions.leave);
+      } else if (!this.normalizedOptions.hidden)
+        this.renderer.finalize(this, state, finalMessage, this.normalizedOptions.leave);
     } catch (error) {
       errors.push(error);
     }

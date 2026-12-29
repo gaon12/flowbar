@@ -37,3 +37,15 @@ group API는 child bar의 기본 옵션을 공유하고, `group.close()`로 아�
 - `group.close()`는 아직 닫히지 않은 child bar를 `close("group closed")`로 종료하고 내부 tracking set을 비웁니다.
 - 각 child bar가 `succeed`, `fail`, `cancel`, `close`로 개별 종료되면 즉시 tracking set에서 제거됩니다.
 - `group.size`는 현재 추적 중인 열린 child bar 수입니다.
+
+## Track a group
+
+Use flowbar.group({ label: "Build", aggregate: true, maxVisible: 3 }).
+Each child accepts a positive weight (default 1). group.overall shows completed
+weight over total weight. While any active total is unknown it counts successful
+tasks instead. Register children before starting work to keep the denominator stable.
+Call group.close() after all children finish. It closes any unfinished bars.
+group.summary() returns active, success, failure, cancelled and closed counts.
+
+maxVisible limits displayed children, not concurrent work. Waiting children become
+visible as slots open. Use bar.hide() and bar.show() for manual display control.
