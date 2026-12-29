@@ -11,3 +11,15 @@ Task steps reset the same bar. Timings describe the current step.
 
 Rates use 200 ms samples after the initial estimate. Set stallAfter in milliseconds
 to flag inactivity in snapshots and show a stalled marker on live displays.
+
+## Events and formatting
+
+onEvent receives a timestamp and a snapshot even with renderer: "silent".
+Events are start, progress, pause, resume, reset, log and one terminal state
+(success, failure, cancelled or closed). A log includes its level and message.
+Keep synchronous listeners short. Use onRenderError to observe listener failures.
+
+To replace a live line, pass format: s => s.current + " files".
+To keep the default bar, use formatters with value, rate and eta functions.
+The determinate layout passes numbers, items per second and milliseconds respectively.
+Output is still limited to one terminal line. Final summaries use the standard layout.

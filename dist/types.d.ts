@@ -44,6 +44,13 @@ export type FlowbarUpdate = {
     postfix?: Record<string, unknown>;
     mode?: FlowbarMode;
 };
+export type FlowbarEvent = {
+    type: "start" | "progress" | "pause" | "resume" | "reset" | "log" | FlowbarFinishState;
+    snapshot: FlowbarSnapshot;
+    timestamp: number;
+    message?: string;
+    level?: "info" | "warn" | "error";
+};
 export type FlowbarOptions = {
     label?: string;
     total?: number;
@@ -75,6 +82,13 @@ export type FlowbarOptions = {
     stallAfter?: number;
     rateSmoothing?: number;
     minElapsedMsForEta?: number;
+    onEvent?: (event: FlowbarEvent) => void;
+    format?: (snapshot: FlowbarSnapshot) => string;
+    formatters?: {
+        value?: (value: number) => string;
+        rate?: (rate: number) => string;
+        eta?: (ms: number) => string;
+    };
     onRenderError?: (error: unknown) => void;
     onRender?: FlowbarRenderCallback;
 };

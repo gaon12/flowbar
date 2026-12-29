@@ -114,11 +114,16 @@ export function buildDeterminateLine(snapshot: FlowbarSnapshot, width: number): 
   const ratio = total === 0 ? 1 : clampNumber(current / total, 0, 1);
   const percent = `${padLeft(Math.floor(ratio * 100), 3)}%`;
   const label = options.label ? `${options.label}  ` : "";
-  const count = `${formatAmount(current, options.unit)}/${formatAmount(total, options.unit)}`;
+  const amount =
+    options.formatters?.value ?? ((value: number) => formatAmount(value, options.unit));
+  const count = amount(current) + "/" + amount(total);
   const elapsed = formatDuration(snapshot.timing.elapsedMs);
   const remaining =
-    snapshot.timing.remainingMs == null ? "--:--" : formatDuration(snapshot.timing.remainingMs);
-  const rate = formatRate(snapshot.timing.ratePerSecond || 0, options.unit);
+    snapshot.timing.remainingMs == null
+      ? "--:--"
+      : (options.formatters?.eta ?? formatDuration)(snapshot.timing.remainingMs);
+  const speed = snapshot.timing.ratePerSecond ?? 0;
+  const rate = options.formatters?.rate?.(speed) ?? formatRate(speed, options.unit);
   const postfix = stringifyPostfix(snapshot.postfix);
   const charset = options.charset;
 
@@ -170,7 +175,8 @@ export function buildCountingLine(snapshot: FlowbarSnapshot, width: number): str
       ? formatBytes(snapshot.current)
       : `${formatAmount(snapshot.current, options.unit)} ${unit}`;
   const elapsed = formatDuration(snapshot.timing.elapsedMs);
-  const rate = formatRate(snapshot.timing.ratePerSecond || 0, options.unit);
+  const speed = snapshot.timing.ratePerSecond ?? 0;
+  const rate = options.formatters?.rate?.(speed) ?? formatRate(speed, options.unit);
   const postfix = stringifyPostfix(snapshot.postfix);
   const candidates = [
     `${label}${count} | elapsed ${elapsed} | ${rate}${postfix ? ` | ${postfix}` : ""}`,
@@ -284,7 +290,11 @@ function fitLine(line: string, snapshot: FlowbarSnapshot, width: number): string
 }
 export function buildLine(snapshot: FlowbarSnapshot, width: number): string {
   const prefix = snapshot.paused ? "[paused] " : snapshot.stalled ? "[stalled] " : "";
-  return fitLine(prefix + buildRawLine(snapshot, width), snapshot, width);
+  return fitLine(
+    prefix + (snapshot.options.format?.(snapshot) ?? buildRawLine(snapshot, width)),
+    snapshot,
+    width,
+  );
 }
 export function buildFinalLine(
   snapshot: FlowbarSnapshot,

@@ -46,6 +46,7 @@ export class ProgressBar {
         this.closeListeners = new Set();
         this.abortHandler = undefined;
         this.animationTimer = undefined;
+        this.emit("start");
         if (this.normalizedOptions.signal) {
             this.abortHandler = () => {
                 this.cancel("aborted");
@@ -69,7 +70,7 @@ export class ProgressBar {
                         show();
                     }
                     catch (error) {
-                        this.normalizedOptions.onRenderError?.(error);
+                        this.reportRenderError(error);
                     }
                 }, delay);
                 this.delayTimer.unref();
@@ -201,6 +202,25 @@ export class ProgressBar {
         this.lastRateAt = this.lastChange = time;
         this.sampleValue = this.currentValue;
     }
+    emit(type, message, level) {
+        const listener = this.normalizedOptions.onEvent;
+        if (!listener)
+            return;
+        try {
+            listener({ type, message, level, timestamp: Date.now(), snapshot: this.snapshot() });
+        }
+        catch (error) {
+            this.reportRenderError(error);
+        }
+    }
+    reportRenderError(error) {
+        try {
+            this.normalizedOptions.onRenderError?.(error);
+        }
+        catch {
+            /* Observer errors must not replace work errors. */
+        }
+    }
     flush() {
         this.render(true);
         return this;
@@ -209,6 +229,7 @@ export class ProgressBar {
         if (!this.closed && this.pausedAt == null) {
             this.pausedAt = now();
             this.stopAnimationTimer();
+            this.emit("pause");
             this.flush();
         }
         return this;
@@ -220,6 +241,7 @@ export class ProgressBar {
             this.pausedAt = undefined;
             this.restartRate(time);
             this.syncAnimationTimer();
+            this.emit("resume");
             this.flush();
         }
         return this;
@@ -268,7 +290,13 @@ export class ProgressBar {
                 return;
             this.frameIndexValue += 1;
             this.updatedAtValue = now();
-            this.renderer.update(this, true);
+            try {
+                this.renderer.update(this, true);
+            }
+            catch (error) {
+                this.stopAnimationTimer();
+                this.reportRenderError(error);
+            }
         }, interval);
         if (typeof this.animationTimer.unref === "function") {
             this.animationTimer.unref();
@@ -284,6 +312,7 @@ export class ProgressBar {
         this.currentValue = assertFiniteNumber(this.currentValue + numericDelta, "current");
         this.updateRate(previous, this.currentValue);
         this.syncAnimationTimer();
+        this.emit("progress");
         this.render(false);
         return this;
     }
@@ -329,6 +358,7 @@ export class ProgressBar {
         else
             this.updateRate(previous, current);
         this.syncAnimationTimer();
+        this.emit(reset ? "reset" : "progress");
         this.render(reset);
         return this;
     }
@@ -359,15 +389,21 @@ export class ProgressBar {
         return this;
     }
     log(message) {
-        this.renderer.log(this, "info", safeMessage(message));
+        const text = safeMessage(message);
+        this.emit("log", text, "info");
+        this.renderer.log(this, "info", text);
         return this;
     }
     warn(message) {
-        this.renderer.log(this, "warn", safeMessage(message));
+        const text = safeMessage(message);
+        this.emit("log", text, "warn");
+        this.renderer.log(this, "warn", text);
         return this;
     }
     error(message) {
-        this.renderer.log(this, "error", safeMessage(message));
+        const text = safeMessage(message);
+        this.emit("log", text, "error");
+        this.renderer.log(this, "error", text);
         return this;
     }
     close(message) {
@@ -412,6 +448,7 @@ export class ProgressBar {
         const finalMessage = safeMessage(message);
         this.finishState = state;
         this.finishMessage = finalMessage;
+        this.emit(state, finalMessage);
         const errors = [];
         try {
             if (this.delayTimer) {

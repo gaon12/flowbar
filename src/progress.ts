@@ -2,6 +2,7 @@ import { normalizeMode, normalizeOptions } from "./options.js";
 import { createRenderer } from "./renderers.js";
 import type {
   FlowbarCloseCallback,
+  FlowbarEvent,
   FlowbarMode,
   FlowbarOptions,
   FlowbarSnapshot,
@@ -67,6 +68,7 @@ export class ProgressBar {
     this.abortHandler = undefined;
     this.animationTimer = undefined;
 
+    this.emit("start");
     if (this.normalizedOptions.signal) {
       this.abortHandler = () => {
         this.cancel("aborted");
@@ -90,7 +92,7 @@ export class ProgressBar {
           try {
             show();
           } catch (error) {
-            this.normalizedOptions.onRenderError?.(error);
+            this.reportRenderError(error);
           }
         }, delay);
         this.delayTimer.unref();
@@ -230,6 +232,24 @@ export class ProgressBar {
     this.sampleValue = this.currentValue;
   }
 
+  private emit(type: FlowbarEvent["type"], message?: string, level?: FlowbarEvent["level"]) {
+    const listener = this.normalizedOptions.onEvent;
+    if (!listener) return;
+    try {
+      listener({ type, message, level, timestamp: Date.now(), snapshot: this.snapshot() });
+    } catch (error) {
+      this.reportRenderError(error);
+    }
+  }
+
+  private reportRenderError(error: unknown) {
+    try {
+      this.normalizedOptions.onRenderError?.(error);
+    } catch {
+      /* Observer errors must not replace work errors. */
+    }
+  }
+
   flush(): this {
     this.render(true);
     return this;
@@ -238,6 +258,7 @@ export class ProgressBar {
     if (!this.closed && this.pausedAt == null) {
       this.pausedAt = now();
       this.stopAnimationTimer();
+      this.emit("pause");
       this.flush();
     }
     return this;
@@ -249,6 +270,7 @@ export class ProgressBar {
       this.pausedAt = undefined;
       this.restartRate(time);
       this.syncAnimationTimer();
+      this.emit("resume");
       this.flush();
     }
     return this;
@@ -304,7 +326,12 @@ export class ProgressBar {
       if (this.getMode() !== "indeterminate" && !this.snapshot().stalled) return;
       this.frameIndexValue += 1;
       this.updatedAtValue = now();
-      this.renderer.update(this, true);
+      try {
+        this.renderer.update(this, true);
+      } catch (error) {
+        this.stopAnimationTimer();
+        this.reportRenderError(error);
+      }
     }, interval);
     if (typeof this.animationTimer.unref === "function") {
       this.animationTimer.unref();
@@ -321,6 +348,7 @@ export class ProgressBar {
     this.currentValue = assertFiniteNumber(this.currentValue + numericDelta, "current");
     this.updateRate(previous, this.currentValue);
     this.syncAnimationTimer();
+    this.emit("progress");
     this.render(false);
     return this;
   }
@@ -368,6 +396,7 @@ export class ProgressBar {
       this.restartRate(this.startedAtValue);
     } else this.updateRate(previous, current);
     this.syncAnimationTimer();
+    this.emit(reset ? "reset" : "progress");
     this.render(reset);
     return this;
   }
@@ -401,17 +430,23 @@ export class ProgressBar {
   }
 
   log(message: unknown): this {
-    this.renderer.log(this, "info", safeMessage(message));
+    const text = safeMessage(message);
+    this.emit("log", text, "info");
+    this.renderer.log(this, "info", text);
     return this;
   }
 
   warn(message: unknown): this {
-    this.renderer.log(this, "warn", safeMessage(message));
+    const text = safeMessage(message);
+    this.emit("log", text, "warn");
+    this.renderer.log(this, "warn", text);
     return this;
   }
 
   error(message: unknown): this {
-    this.renderer.log(this, "error", safeMessage(message));
+    const text = safeMessage(message);
+    this.emit("log", text, "error");
+    this.renderer.log(this, "error", text);
     return this;
   }
 
@@ -458,6 +493,7 @@ export class ProgressBar {
     const finalMessage = safeMessage(message);
     this.finishState = state;
     this.finishMessage = finalMessage;
+    this.emit(state, finalMessage);
     const errors: unknown[] = [];
     try {
       if (this.delayTimer) {

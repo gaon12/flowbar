@@ -68,6 +68,7 @@ export type {
   FlowbarAnimation,
   FlowbarCharset,
   FlowbarCloseCallback,
+  FlowbarEvent,
   FlowbarFinishState,
   FlowbarFunction,
   FlowbarGroup,

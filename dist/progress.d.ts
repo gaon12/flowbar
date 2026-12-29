@@ -39,6 +39,8 @@ export declare class ProgressBar {
     snapshot(): FlowbarSnapshot;
     private updateRate;
     private restartRate;
+    private emit;
+    private reportRenderError;
     flush(): this;
     pause(): this;
     resume(): this;

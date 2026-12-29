@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import f from "flowbar";
+
+test("silent observers receive state changes without render frames", () => {
+  const events = [];
+  f.create({ renderer: "silent", onEvent: (e) => events.push(e.type) })
+    .increment()
+    .pause()
+    .resume()
+    .reset()
+    .log("hi")
+    .succeed()
+    .close();
+  assert.deepEqual(events, ["start", "progress", "pause", "resume", "reset", "log", "success"]);
+});
+test("custom lines fit and cannot add rows", () => {
+  const lines = [];
+  const b = f.create({
+    renderer: "memory",
+    width: 6,
+    format: (s) => s.current + "\nlong line",
+    onRender: (s) => lines.push(s),
+  });
+  assert.doesNotMatch(lines[0], /\n/);
+  assert.ok(lines[0].length <= 6);
+  b.close();
+});
+test("format counts without replacing the bar", () => {
+  const lines = [];
+  const b = f.create({
+    renderer: "memory",
+    total: 2,
+    formatters: { value: (v) => v + "x" },
+    onRender: (s) => lines.push(s),
+  });
+  assert.match(lines[0], /0x\/2x/);
+  b.close();
+});
