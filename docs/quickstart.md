@@ -1,56 +1,15 @@
-# Quickstart
+# Try Flowbar
 
-Use this file for the shortest working examples. Use `docs/index.md` to route to API-specific docs.
-
-## 설치
-
-```sh
-npm install flowbar
-```
-
-## 가장 작은 예제
+Install with npm install flowbar. Save this as demo.mjs and run node demo.mjs.
 
 ```js
 import flowbar from "flowbar";
+import { setTimeout as sleep } from "node:timers/promises";
 
-for (const item of flowbar([1, 2, 3], { label: "items" })) {
-  await processItem(item);
+for (const ms of flowbar([100, 200, 300], { label: "Wait" })) {
+  await sleep(ms);
 }
 ```
 
-## 비동기 작업
-
-```js
-await flowbar.each(
-  urls,
-  async (url) => {
-    await fetch(url);
-  },
-  {
-    label: "fetch",
-    concurrency: 8,
-  },
-);
-```
-
-## 남은 시간을 모르는 작업
-
-```js
-const wait = flowbar.wait({
-  label: "server",
-  status: "starting",
-  animation: "marquee",
-});
-
-await startServer();
-wait.succeed("ready");
-```
-
-## 직접 검증
-
-```sh
-npm run typecheck
-npm run build
-npm test
-npm pack --dry-run
-```
+Use for await with asynchronous sources. If each item can run independently,
+use flowbar.each(items, work, { concurrency: 4 }). Use map when you need results.

@@ -4,6 +4,10 @@ import flowbar, * as api from "flowbar";
 
 test("the package exports the same helpers as the default function", () => {
   for (const name of [
+    "promise",
+    "mapSettled",
+    "mapIterable",
+    "webStream",
     "create",
     "wait",
     "spinner",
@@ -20,5 +24,7 @@ test("the package exports the same helpers as the default function", () => {
   }
   const quiet = api.configure({ renderer: "silent" });
   assert.deepEqual([...quiet([1, 2])], [1, 2]);
-  assert.equal(quiet.create().options.renderer, "silent");
+  const bar = quiet.create();
+  assert.equal(bar.options.renderer, "silent");
+  bar.close();
 });

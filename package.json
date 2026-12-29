@@ -45,6 +45,8 @@
     "node": ">=20"
   },
   "scripts": {
+    "docs:build": "node scripts/docs.mjs --write",
+    "docs:check": "node scripts/docs.mjs",
     "bench": "node --expose-gc bench/run.mjs",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

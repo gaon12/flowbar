@@ -43,6 +43,9 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Check guides and run introduction examples
+        run: npm run docs:check
+
       - name: Generated distribution is current
         run: git diff --exit-code -- dist
 

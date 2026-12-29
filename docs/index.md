@@ -4,13 +4,16 @@ This file is the short entry point for humans and LLMs. Prefer the smallest API 
 
 ## Routing
 
+- Use `docs/api/state.md` for events, timing, themes and formatting.
+- Use `docs/cli.md` for shell pipelines.
+
 - Use `docs/quickstart.md` for the smallest working examples.
 - Use `docs/llm-guide.md` when generating code.
 - Use `docs/api/flowbar.md` for wrapping `Iterable` or `AsyncIterable`.
 - Use `docs/api/create.md` for manual `ProgressBar` control.
-- Use `docs/api/map.md` for `map` and `each` concurrency helpers.
-- Use `docs/api/stream.md` for Node.js `Transform` byte progress.
-- Use `docs/api/wait.md` for indeterminate work.
+- Use `docs/api/map.md` for map, each, mapSettled and mapIterable.
+- Use `docs/api/stream.md` for Node.js streams and Web Streams.
+- Use `docs/api/wait.md` for promise and wait.
 - Use `docs/api/group.md` for multiple bars in one terminal live region.
 - Use `docs/api/task.md` for multi-step task workflows.
 - Use `docs/api/types.md` for TypeScript names and option shapes.

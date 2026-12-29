@@ -1,67 +1,35 @@
-# flowbar
+# flowbar Docs Index
 
-flowbar is a zero-dependency progress toolkit for modern Node.js.
+This file is the short entry point for humans and LLMs. Prefer the smallest API file that matches the task instead of reading all docs.
 
-Use this import:
+## Routing
 
-```js
-import flowbar, { each, map, task, wait } from "flowbar";
-```
+- Use `docs/api/state.md` for events, timing, themes and formatting.
+- Use `docs/cli.md` for shell pipelines.
 
-This package uses ESM. In a CommonJS async function, use const { default: flowbar } = await import("flowbar").
+- Use `docs/quickstart.md` for the smallest working examples.
+- Use `docs/llm-guide.md` when generating code.
+- Use `docs/api/flowbar.md` for wrapping `Iterable` or `AsyncIterable`.
+- Use `docs/api/create.md` for manual `ProgressBar` control.
+- Use `docs/api/map.md` for map, each, mapSettled and mapIterable.
+- Use `docs/api/stream.md` for Node.js streams and Web Streams.
+- Use `docs/api/wait.md` for promise and wait.
+- Use `docs/api/group.md` for multiple bars in one terminal live region.
+- Use `docs/api/task.md` for multi-step task workflows.
+- Use `docs/api/types.md` for TypeScript names and option shapes.
+- Use `docs/terminal-behavior.md` for renderer, throttling, TTY, CI, width, and logging behavior.
+- Use `docs/full.md` only when a single combined document is needed.
 
-Important docs:
+## Core Contract
 
-- Docs index: docs/index.md
-- Full documentation: docs/full.md
-- Quickstart: docs/quickstart.md
-- Main wrapper API: docs/api/flowbar.md
-- Manual ProgressBar API: docs/api/create.md
-- Concurrency API: docs/api/map.md
-- Stream API: docs/api/stream.md
-- Indeterminate API: docs/api/wait.md
-- Group API: docs/api/group.md
-- Task API: docs/api/task.md
-- TypeScript types: docs/api/types.md
-- Terminal behavior: docs/terminal-behavior.md
-- LLM guide: docs/llm-guide.md
-
-Core examples:
-
-```js
-for (const item of flowbar(items, { label: "items" })) {
-  await processItem(item);
-}
-```
-
-```js
-await map(items, async (item) => processItem(item), {
-  label: "items",
-  concurrency: 8,
-});
-```
-
-```js
-await each(items, async (item) => processItem(item), {
-  label: "items",
-  concurrency: 8,
-});
-```
-
-```js
-const waiting = wait({ label: "server", animation: "marquee" });
-await startServer();
-waiting.succeed("ready");
-```
-
-Rules:
-
-- Use `map` when ordered results are needed.
-- Use `each` when results are not needed.
-- Do not fake percent or ETA for indeterminate tasks.
-- Concurrency must be an integer from 1 through 1024 and is capped to known input size.
-- ProgressBar public state is read-only; change state through methods.
-- Use named `task` for multi-step workflows; `task.progress` keeps the root alive for later steps.
-- Mapper/handler receives a cancellation signal as its fourth argument; rejection waits for in-flight cleanup.
-- `charset: "ascii"` keeps final markers ASCII-only; `color: true`, `"auto"`, or a named color styles filled progress cells.
-- Use `renderer: "silent"` in tests.
+- Default import: `import flowbar from "flowbar";`
+- Helper API: use named imports such as `import { create, each, stream } from "flowbar";`.
+- Default output: `stderr`.
+- Default renderer: `auto`.
+- This package uses ESM. In a CommonJS async function, use const { default: flowbar } = await import("flowbar").
+- TTY renderer updates a live region and throttles fast update loops by `interval`.
+- CI, pipe, and non-TTY output use plain line rendering.
+- `map` returns ordered results; `each` returns `undefined` and does not allocate a result array.
+- Concurrency is an integer from 1 through 1024 and is capped to a known input size.
+- Mapper or handler failure aborts its fourth-argument signal, awaits in-flight work, and calls async iterator `return()` when available.
+- Numeric runtime inputs must be finite. Negative totals and current values are rejected where they define stored progress state.

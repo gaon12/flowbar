@@ -36,7 +36,7 @@ group API는 child bar의 기본 옵션을 공유하고, `group.close()`로 아�
 - child option이 group option보다 우선합니다.
 - `group.close()`는 아직 닫히지 않은 child bar를 `close("group closed")`로 종료하고 내부 tracking set을 비웁니다.
 - 각 child bar가 `succeed`, `fail`, `cancel`, `close`로 개별 종료되면 즉시 tracking set에서 제거됩니다.
-- `group.size`는 현재 추적 중인 열린 child bar 수입니다.
+- Read group.summary().active for the number of open child bars.
 
 ## Track a group
 

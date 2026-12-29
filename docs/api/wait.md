@@ -21,7 +21,7 @@ await connectToServer();
 waiting.succeed("connected");
 ```
 
-중복 별칭인 `indeterminate`와 `spinner`는 제공하지 않습니다. indeterminate 작업은 `wait(options)`를 사용합니다.
+The spinner and indeterminate helpers are aliases of wait.
 
 ## animation
 
