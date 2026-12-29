@@ -283,7 +283,8 @@ function fitLine(line: string, snapshot: FlowbarSnapshot, width: number): string
   return truncateDisplay(ascii ? line.replaceAll("…", ".") : line, width, ascii ? "." : "…");
 }
 export function buildLine(snapshot: FlowbarSnapshot, width: number): string {
-  return fitLine(buildRawLine(snapshot, width), snapshot, width);
+  const prefix = snapshot.paused ? "[paused] " : snapshot.stalled ? "[stalled] " : "";
+  return fitLine(prefix + buildRawLine(snapshot, width), snapshot, width);
 }
 export function buildFinalLine(
   snapshot: FlowbarSnapshot,

@@ -1,4 +1,4 @@
-import type { FlowbarCloseCallback, FlowbarMode, FlowbarOptions, FlowbarSnapshot, RequiredNormalizedFlowbarOptions } from "./types.js";
+import type { FlowbarCloseCallback, FlowbarMode, FlowbarOptions, FlowbarSnapshot, FlowbarUpdate, RequiredNormalizedFlowbarOptions } from "./types.js";
 export declare let nextProgressBarId: number;
 export declare class ProgressBar {
     readonly id: number;
@@ -9,6 +9,10 @@ export declare class ProgressBar {
     private postfixValue;
     private startedAtValue;
     private updatedAtValue;
+    private pausedAt?;
+    private pausedMs;
+    private sampleValue;
+    private lastChange;
     private lastRateAt;
     private ratePerSecond;
     private frameIndexValue;
@@ -33,12 +37,18 @@ export declare class ProgressBar {
     getMode(): Exclude<FlowbarMode, "auto">;
     snapshot(): FlowbarSnapshot;
     private updateRate;
+    private restartRate;
+    flush(): this;
+    pause(): this;
+    resume(): this;
+    reset(values?: FlowbarUpdate): this;
     private render;
     private shouldRunAnimation;
     private stopAnimationTimer;
     private syncAnimationTimer;
     increment(delta?: number): this;
-    update(value: number): this;
+    update(value: number | FlowbarUpdate): this;
+    private applyUpdate;
     setTotal(total: number | null | undefined): this;
     setMode(mode: FlowbarMode): this;
     setStatus(status: string): this;

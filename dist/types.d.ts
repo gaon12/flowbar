@@ -28,11 +28,21 @@ export type FlowbarSnapshot = {
     readonly mode: Exclude<FlowbarMode, "auto">;
     readonly status: string;
     readonly postfix: Record<string, unknown>;
+    readonly paused: boolean;
+    readonly stalled: boolean;
     readonly frameIndex: number;
     readonly options: Readonly<RequiredNormalizedFlowbarOptions>;
     readonly timing: FlowbarTiming;
 };
 export type FlowbarRenderCallback = (line: string, snapshot: FlowbarSnapshot | undefined) => void;
+export type FlowbarUpdate = {
+    current?: number;
+    total?: number | null;
+    label?: string;
+    status?: string;
+    postfix?: Record<string, unknown>;
+    mode?: FlowbarMode;
+};
 export type FlowbarOptions = {
     label?: string;
     total?: number;
@@ -60,6 +70,7 @@ export type FlowbarOptions = {
     postfix?: Record<string, unknown>;
     preset?: FlowbarPreset;
     spinnerFrames?: readonly string[];
+    stallAfter?: number;
     rateSmoothing?: number;
     minElapsedMsForEta?: number;
     onRenderError?: (error: unknown) => void;

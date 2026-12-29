@@ -212,7 +212,8 @@ function fitLine(line, snapshot, width) {
     return truncateDisplay(ascii ? line.replaceAll("…", ".") : line, width, ascii ? "." : "…");
 }
 export function buildLine(snapshot, width) {
-    return fitLine(buildRawLine(snapshot, width), snapshot, width);
+    const prefix = snapshot.paused ? "[paused] " : snapshot.stalled ? "[stalled] " : "";
+    return fitLine(prefix + buildRawLine(snapshot, width), snapshot, width);
 }
 export function buildFinalLine(snapshot, state, message, width) {
     return fitLine(buildRawFinalLine(snapshot, state, message, width), snapshot, width);

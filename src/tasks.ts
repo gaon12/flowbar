@@ -52,7 +52,7 @@ export async function task<T>(
   });
   async function runStep<U>(label: string, callback: (bar: ProgressBar) => U | Promise<U>) {
     ensureNotAborted(options.signal);
-    root.setStatus(label);
+    root.reset({ label, total: null, mode: "indeterminate" });
     ensureNotAborted(options.signal);
     const result = await callback(root);
     ensureNotAborted(options.signal);
@@ -70,7 +70,6 @@ export async function task<T>(
       stepLabel: string,
       stepHandler: (bar: ProgressBar) => U | Promise<U>,
     ): Promise<U> {
-      root.setMode("indeterminate");
       return runStep(stepLabel, stepHandler);
     },
     async progress<U>(
@@ -81,7 +80,7 @@ export async function task<T>(
     ): Promise<void> {
       ensureNotAborted(options.signal);
       const total = progressOptions.total ?? inferTotal(items);
-      root.setLabel(stepLabel).setStatus("running").update(0).setTotal(total);
+      root.reset({ label: stepLabel, total, current: 0 });
       const parent = options.signal;
       const child = progressOptions.signal;
       // Early Node 20 releases do not provide AbortSignal.any().

@@ -57,6 +57,7 @@ export type {
   FlowbarTaskApi,
   FlowbarTiming,
   FlowbarUnit,
+  FlowbarUpdate,
   RequiredNormalizedFlowbarOptions,
   WritableLike,
 } from "./types.js";

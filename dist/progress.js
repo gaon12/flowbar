@@ -11,6 +11,10 @@ export class ProgressBar {
     postfixValue;
     startedAtValue;
     updatedAtValue;
+    pausedAt;
+    pausedMs = 0;
+    sampleValue = 0;
+    lastChange = now();
     lastRateAt;
     ratePerSecond;
     frameIndexValue;
@@ -32,6 +36,7 @@ export class ProgressBar {
         this.postfixValue = { ...(this.normalizedOptions.postfix || {}) };
         this.startedAtValue = now();
         this.updatedAtValue = this.startedAtValue;
+        this.sampleValue = this.currentValue;
         this.lastRateAt = this.startedAtValue;
         this.ratePerSecond = null;
         this.frameIndexValue = 0;
@@ -114,9 +119,13 @@ export class ProgressBar {
     }
     snapshot() {
         const currentTime = this.closedValue ? this.updatedAtValue : now();
-        const elapsedMs = Math.max(0, currentTime - this.startedAtValue);
-        const rate = this.ratePerSecond ??
-            (elapsedMs > 0 && this.currentValue > 0 ? this.currentValue / (elapsedMs / 1000) : null);
+        const activeTime = this.pausedAt ?? currentTime;
+        const elapsedMs = Math.max(0, activeTime - this.startedAtValue - this.pausedMs);
+        const stalled = !!this.normalizedOptions.stallAfter &&
+            !this.closed &&
+            this.pausedAt == null &&
+            currentTime - this.lastChange >= this.normalizedOptions.stallAfter;
+        const rate = stalled ? 0 : this.ratePerSecond;
         const remainingMs = this.totalValue != null &&
             rate != null &&
             rate > 0 &&
@@ -125,6 +134,8 @@ export class ProgressBar {
             : null;
         return {
             id: this.id,
+            paused: this.pausedAt != null,
+            stalled,
             current: this.currentValue,
             total: this.totalValue,
             mode: this.getMode(),
@@ -144,22 +155,61 @@ export class ProgressBar {
     }
     updateRate(previousValue, nextValue) {
         const currentTime = now();
-        const elapsedSeconds = (currentTime - this.lastRateAt) / 1000;
-        const delta = nextValue - previousValue;
-        if (elapsedSeconds > 0 && delta !== 0) {
-            const instantRate = delta / elapsedSeconds;
-            if (instantRate > 0) {
-                if (this.ratePerSecond == null) {
-                    this.ratePerSecond = instantRate;
-                }
-                else {
-                    const smoothing = this.normalizedOptions.rateSmoothing;
-                    this.ratePerSecond = this.ratePerSecond * smoothing + instantRate * (1 - smoothing);
-                }
-            }
-        }
-        this.lastRateAt = currentTime;
         this.updatedAtValue = currentTime;
+        if (previousValue === nextValue)
+            return;
+        this.lastChange = currentTime;
+        if (nextValue < previousValue || this.pausedAt != null) {
+            this.restartRate(currentTime);
+            return;
+        }
+        const ms = currentTime - this.lastRateAt;
+        if (ms <= 0)
+            return;
+        const rate = ((nextValue - this.sampleValue) * 1000) / ms;
+        if (!Number.isFinite(rate))
+            return;
+        if (this.ratePerSecond == null || this.sampleValue === 0)
+            this.ratePerSecond = rate;
+        if (ms < 200)
+            return;
+        const smoothing = this.normalizedOptions.rateSmoothing;
+        this.ratePerSecond = this.ratePerSecond * smoothing + rate * (1 - smoothing);
+        this.sampleValue = nextValue;
+        this.lastRateAt = currentTime;
+    }
+    restartRate(time) {
+        this.ratePerSecond = null;
+        this.lastRateAt = this.lastChange = time;
+        this.sampleValue = this.currentValue;
+    }
+    flush() {
+        this.render(true);
+        return this;
+    }
+    pause() {
+        if (!this.closed && this.pausedAt == null) {
+            this.pausedAt = now();
+            this.stopAnimationTimer();
+            this.flush();
+        }
+        return this;
+    }
+    resume() {
+        if (!this.closed && this.pausedAt != null) {
+            const time = now();
+            this.pausedMs += time - this.pausedAt;
+            this.pausedAt = undefined;
+            this.restartRate(time);
+            this.syncAnimationTimer();
+            this.flush();
+        }
+        return this;
+    }
+    reset(values = {}) {
+        if (this.closed)
+            return this;
+        return this.applyUpdate({ current: 0, status: "running", postfix: {}, mode: "auto", ...values }, true);
     }
     render(force = false) {
         if (this.closedValue) {
@@ -169,9 +219,10 @@ export class ProgressBar {
     }
     shouldRunAnimation() {
         return (!this.closedValue &&
+            this.pausedAt == null &&
             this.normalizedOptions.enabled &&
             this.renderer.animated &&
-            this.getMode() === "indeterminate");
+            (this.getMode() === "indeterminate" || !!this.normalizedOptions.stallAfter));
     }
     stopAnimationTimer() {
         if (this.animationTimer) {
@@ -193,6 +244,8 @@ export class ProgressBar {
                 this.stopAnimationTimer();
                 return;
             }
+            if (this.getMode() !== "indeterminate" && !this.snapshot().stalled)
+                return;
             this.frameIndexValue += 1;
             this.updatedAtValue = now();
             this.renderer.update(this, true);
@@ -215,68 +268,64 @@ export class ProgressBar {
         return this;
     }
     update(value) {
-        if (this.closedValue) {
+        if (this.closed)
             return this;
-        }
+        return this.applyUpdate(typeof value === "number" ? { current: value } : value, false);
+    }
+    applyUpdate(change, reset) {
+        const current = change.current === undefined
+            ? this.currentValue
+            : Math.max(0, assertFiniteNumber(change.current, "value"));
+        const total = "total" in change
+            ? normalizeOptionalNonNegativeNumber(change.total, "total")
+            : this.totalValue;
+        const options = this.normalizedOptions;
+        const mode = change.mode !== undefined
+            ? normalizeMode(change.mode)
+            : "total" in change
+                ? total != null
+                    ? "determinate"
+                    : options.mode === "determinate"
+                        ? "auto"
+                        : options.mode
+                : options.mode;
+        const status = change.status === undefined ? this.statusValue : String(change.status);
+        const label = "label" in change ? String(change.label ?? "") || undefined : options.label;
+        const postfix = change.postfix ? { ...change.postfix } : this.postfixValue;
         const previous = this.currentValue;
-        this.currentValue = Math.max(0, assertFiniteNumber(value, "value"));
-        this.updateRate(previous, this.currentValue);
+        this.currentValue = current;
+        this.totalValue = total;
+        options.mode = mode;
+        options.label = label;
+        this.statusValue = status;
+        this.postfixValue = postfix;
+        if (reset) {
+            this.startedAtValue = this.updatedAtValue = now();
+            this.pausedAt = undefined;
+            this.pausedMs = 0;
+            this.frameIndexValue = 0;
+            this.restartRate(this.startedAtValue);
+        }
+        else
+            this.updateRate(previous, current);
         this.syncAnimationTimer();
-        this.render(false);
+        this.render(reset);
         return this;
     }
     setTotal(total) {
-        if (this.closedValue) {
-            return this;
-        }
-        this.totalValue = normalizeOptionalNonNegativeNumber(total, "total");
-        if (this.totalValue != null) {
-            this.normalizedOptions.mode = "determinate";
-        }
-        else if (this.normalizedOptions.mode === "determinate") {
-            this.normalizedOptions.mode = "auto";
-        }
-        this.updatedAtValue = now();
-        this.syncAnimationTimer();
-        this.render(true);
-        return this;
+        return this.update({ total });
     }
     setMode(mode) {
-        if (this.closedValue) {
-            return this;
-        }
-        this.normalizedOptions.mode = normalizeMode(mode);
-        this.updatedAtValue = now();
-        this.syncAnimationTimer();
-        this.render(true);
-        return this;
+        return this.update({ mode });
     }
     setStatus(status) {
-        if (this.closedValue) {
-            return this;
-        }
-        this.statusValue = String(status);
-        this.updatedAtValue = now();
-        this.render(true);
-        return this;
+        return this.update({ status });
     }
     setLabel(label) {
-        if (this.closedValue) {
-            return this;
-        }
-        this.normalizedOptions.label = label == null || label === "" ? undefined : String(label);
-        this.updatedAtValue = now();
-        this.render(true);
-        return this;
+        return this.update({ label });
     }
     setPostfix(postfix) {
-        if (this.closedValue) {
-            return this;
-        }
-        this.postfixValue = { ...(postfix || {}) };
-        this.updatedAtValue = now();
-        this.render(true);
-        return this;
+        return this.update({ postfix });
     }
     onClose(listener) {
         if (typeof listener !== "function") {
