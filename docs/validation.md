@@ -33,3 +33,10 @@ node examples/preview.mjs 2> progress.log
 
 첫 명령은 실제 TTY이면 한 줄 갱신과 여러 막대를 보여줍니다. 두 번째 명령은 ANSI 없는 plain 로그를 만듭니다.
 최종 저장 성공이 필요한 stream은 `progress.track(pipeline(...))`을 즉시 호출해야 합니다.
+
+## Local performance checks
+
+Run npm run build and npm run bench on the same machine before and after a change.
+Compare several runs with the same Node version. The benchmark reports wall time,
+heap change after garbage collection, output writes and checksums. Heap change is
+a noisy diagnostic, not a leak detector. No timing threshold gates CI.

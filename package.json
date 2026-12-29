@@ -45,6 +45,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "bench": "node --expose-gc bench/run.mjs",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "biome check . && npm run typecheck",
