@@ -30,3 +30,18 @@ test("display queued bars when a slot opens", () => {
   g.close();
   assert.equal(g.summary().active, 0);
 });
+
+test("invalid and hidden children do not consume display slots", () => {
+  const g = f.group({ renderer: "silent", aggregate: true, maxVisible: 1 });
+  assert.throws(() => g.create({ total: NaN, weight: 4 }), /total/);
+  const hidden = g.create({ hidden: true, total: 3 });
+  const a = g.create({ total: 2 }),
+    b = g.create({ total: 2 });
+  assert.equal(g.overall.total, 3);
+  assert.equal(a.options.hidden, false);
+  hidden.close();
+  assert.equal(b.options.hidden, true);
+  a.succeed();
+  assert.equal(b.options.hidden, false);
+  g.close();
+});

@@ -31,35 +31,57 @@ export function createGroup(options = {}) {
         const { weight = 1, ...settings } = child;
         if (!Number.isFinite(weight) || weight <= 0 || !Number.isFinite(weightSum + weight))
             throw new RangeError("weight must be positive and finite.");
-        const queued = active.size - waiting.size >= maxVisible && !settings.hidden;
+        const hidden = settings.hidden ?? defaults.hidden ?? false;
+        let visible = 0;
+        if (maxVisible !== Infinity)
+            for (const child of active)
+                if (!child.options.hidden)
+                    visible++;
+        const queued = visible >= maxVisible && !hidden;
         const listener = settings.onEvent ?? defaults.onEvent;
         let previous = 0, wasUnknown = false;
         weightSum += weight;
-        const bar = createProgressBar({
-            ...defaults,
-            ...settings,
-            hidden: queued || settings.hidden || defaults.hidden,
-            onEvent: overall
-                ? (event) => {
-                    const { current, total } = event.snapshot;
-                    const next = event.type === "success" ? weight : total ? Math.min(1, current / total) * weight : 0;
-                    progress += next - previous;
-                    previous = next;
-                    const missing = total == null && !["success", "closed", "failure", "cancelled"].includes(event.type);
-                    unknown += Number(missing) - Number(wasUnknown);
-                    wasUnknown = missing;
-                    refresh();
-                    listener?.(event);
-                }
-                : listener,
-        });
+        let bar;
+        try {
+            bar = createProgressBar({
+                ...defaults,
+                ...settings,
+                hidden: queued || hidden,
+                onEvent: overall
+                    ? (event) => {
+                        const { current, total } = event.snapshot;
+                        const next = event.type === "success"
+                            ? weight
+                            : total
+                                ? Math.min(1, current / total) * weight
+                                : 0;
+                        progress += next - previous;
+                        previous = next;
+                        const missing = total == null &&
+                            !["success", "closed", "failure", "cancelled"].includes(event.type);
+                        unknown += Number(missing) - Number(wasUnknown);
+                        wasUnknown = missing;
+                        refresh();
+                        listener?.(event);
+                    }
+                    : listener,
+            });
+        }
+        catch (error) {
+            weightSum -= weight;
+            progress -= previous;
+            if (wasUnknown)
+                unknown--;
+            refresh();
+            throw error;
+        }
         active.add(bar);
         if (queued)
             waiting.add(bar);
         bar.onClose((_, state) => {
             active.delete(bar);
             counts[state]++;
-            if (!waiting.delete(bar) && !closing) {
+            if (!waiting.delete(bar) && !closing && !bar.options.hidden) {
                 const next = waiting.values().next().value;
                 if (next) {
                     waiting.delete(next);

@@ -49,3 +49,5 @@ group.summary() returns active, success, failure, cancelled and closed counts.
 
 maxVisible limits displayed children, not concurrent work. Waiting children become
 visible as slots open. Use bar.hide() and bar.show() for manual display control.
+
+A child that fails to initialize contributes no weight. Children created with hidden: true do not take a display slot. Close the group after the last child.

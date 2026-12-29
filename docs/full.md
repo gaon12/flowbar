@@ -262,6 +262,8 @@ group.summary() returns active, success, failure, cancelled and closed counts.
 maxVisible limits displayed children, not concurrent work. Waiting children become
 visible as slots open. Use bar.hide() and bar.show() for manual display control.
 
+A child that fails to initialize contributes no weight. Children created with hidden: true do not take a display slot. Close the group after the last child.
+
 # API: flowbar.map(input, mapper, options)
 
 `flowbar.map`은 iterable 또는 async iterable을 concurrency 제한과 함께 처리하고, 각 항목이 완료될 때 progress를 증가시킵니다.
