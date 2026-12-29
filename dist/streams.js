@@ -3,12 +3,13 @@ import { createProgressBar } from "./progress.js";
 import { isAbortErrorLike, isFiniteNumber, makeAbortError } from "./utils.js";
 export function streamWithProgress(options = {}) {
     const bar = createProgressBar({ ...options, unit: options.unit || "byte" });
+    const countBytes = bar.options.unit === "byte";
     let tracking = false;
     const transform = new Transform({
         signal: options.signal,
         transform(chunk, _encoding, callback) {
             try {
-                const amount = bar.options.unit === "byte" &&
+                const amount = countBytes &&
                     chunk != null &&
                     typeof chunk === "object" &&
                     "length" in chunk &&
@@ -26,10 +27,7 @@ export function streamWithProgress(options = {}) {
     transform.flowbar = bar;
     transform.on("error", (error) => {
         if (!bar.closed) {
-            if (isAbortErrorLike(error))
-                bar.cancel("aborted");
-            else
-                bar.fail(error);
+            bar.finishWithError(error);
         }
     });
     transform.on("close", () => {
@@ -52,12 +50,14 @@ export function streamWithProgress(options = {}) {
                 bar.cancel("aborted");
                 throw isAbortErrorLike(error) ? error : makeAbortError();
             }
-            if (isAbortErrorLike(error))
-                bar.cancel("aborted");
-            else
-                bar.fail(error);
+            bar.finishWithError(error);
             throw error;
         }
     };
     return transform;
+}
+export function webStreamWithProgress(options = {}) {
+    const stream = streamWithProgress(options);
+    const pair = Transform.toWeb(stream);
+    return { ...pair, flowbar: stream.flowbar, track: stream.track };
 }

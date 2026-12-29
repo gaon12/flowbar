@@ -47,3 +47,13 @@ progress.flowbar.setStatus("copying");
 - `signal`은 실제 Transform도 취소합니다.
 - stream error가 발생하면 bar는 failure 상태로 종료됩니다.
 - stream이 success/failure 없이 닫히면 bar는 closed 상태로 종료됩니다.
+
+## Fetch and Web Streams
+
+```js
+const progress = flowbar.webStream({ label: "Download" });
+await progress.track(response.body.pipeThrough(progress).pipeTo(destination));
+```
+
+Use byte streams such as a Fetch response body. The Node adapter preserves
+backpressure. Wrap the entire pipeTo promise to include destination failures.

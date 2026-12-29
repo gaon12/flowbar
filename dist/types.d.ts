@@ -171,6 +171,7 @@ export interface FlowbarFunction {
     mapSettled<T, R>(input: Iterable<T> | AsyncIterable<T>, mapper: FlowbarMapper<T, R>, options?: FlowbarMapOptions): Promise<PromiseSettledResult<R>[]>;
     map<T, R>(input: Iterable<T> | AsyncIterable<T>, mapper: FlowbarMapper<T, R>, options?: FlowbarMapOptions): Promise<R[]>;
     each<T>(input: Iterable<T> | AsyncIterable<T>, handler: FlowbarHandler<T>, options?: FlowbarMapOptions): Promise<void>;
+    webStream(options?: FlowbarStreamOptions): ReturnType<typeof import("./streams.js").webStreamWithProgress>;
     stream(options?: FlowbarStreamOptions): FlowbarStream;
     group(options?: GroupOptions): FlowbarGroup;
     task<T>(label: string, handler: (task: FlowbarTaskApi) => T | Promise<T>, options?: FlowbarOptions): Promise<T>;

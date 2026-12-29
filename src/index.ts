@@ -10,7 +10,7 @@ import {
   mapSettled as settle,
   trackPromise,
 } from "./runners.js";
-import { streamWithProgress } from "./streams.js";
+import { streamWithProgress, webStreamWithProgress } from "./streams.js";
 import { createGroup, task as runTask } from "./tasks.js";
 import type { FlowbarFunction, FlowbarOptions } from "./types.js";
 
@@ -36,6 +36,7 @@ export function configure(defaultOptions: FlowbarOptions = {}): FlowbarFunction 
     mapWithProgress(input, mapper, { ...defaultOptions, ...options });
   configured.each = (input, handler, options = {}) =>
     eachWithProgress(input, handler, { ...defaultOptions, ...options });
+  configured.webStream = (options = {}) => webStreamWithProgress({ ...defaultOptions, ...options });
   configured.stream = (options = {}) => streamWithProgress({ ...defaultOptions, ...options });
   configured.group = (options = {}) => createGroup({ ...defaultOptions, ...options });
   configured.task = (label, handler, options = {}) =>
@@ -57,6 +58,7 @@ export const {
   indeterminate,
   map,
   each,
+  webStream,
   stream,
   group,
   task,

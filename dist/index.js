@@ -2,7 +2,7 @@ import { streamResults } from "./results.js";
 import { flowbar } from "./iterables.js";
 import { createProgressBar, ProgressBar } from "./progress.js";
 import { eachWithProgress, mapWithProgress, mapSettled as settle, trackPromise, } from "./runners.js";
-import { streamWithProgress } from "./streams.js";
+import { streamWithProgress, webStreamWithProgress } from "./streams.js";
 import { createGroup, task as runTask } from "./tasks.js";
 export function configure(defaultOptions = {}) {
     const configured = function configuredFlowbar(input, options = {}) {
@@ -17,6 +17,7 @@ export function configure(defaultOptions = {}) {
     configured.mapSettled = (input, mapper, options = {}) => settle(input, mapper, { ...defaultOptions, ...options });
     configured.map = (input, mapper, options = {}) => mapWithProgress(input, mapper, { ...defaultOptions, ...options });
     configured.each = (input, handler, options = {}) => eachWithProgress(input, handler, { ...defaultOptions, ...options });
+    configured.webStream = (options = {}) => webStreamWithProgress({ ...defaultOptions, ...options });
     configured.stream = (options = {}) => streamWithProgress({ ...defaultOptions, ...options });
     configured.group = (options = {}) => createGroup({ ...defaultOptions, ...options });
     configured.task = (label, handler, options = {}) => runTask(label, handler, { ...defaultOptions, ...options });
@@ -25,6 +26,6 @@ export function configure(defaultOptions = {}) {
     return configured;
 }
 const flowbarApi = configure();
-export const { mapIterable, promise, mapSettled, create, wait, spinner, indeterminate, map, each, stream, group, task, } = flowbarApi;
+export const { mapIterable, promise, mapSettled, create, wait, spinner, indeterminate, map, each, webStream, stream, group, task, } = flowbarApi;
 export default flowbarApi;
 export { ProgressBar };

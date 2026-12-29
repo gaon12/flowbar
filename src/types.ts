@@ -217,6 +217,9 @@ export interface FlowbarFunction {
     handler: FlowbarHandler<T>,
     options?: FlowbarMapOptions,
   ): Promise<void>;
+  webStream(
+    options?: FlowbarStreamOptions,
+  ): ReturnType<typeof import("./streams.js").webStreamWithProgress>;
   stream(options?: FlowbarStreamOptions): FlowbarStream;
   group(options?: GroupOptions): FlowbarGroup;
   task<T>(
