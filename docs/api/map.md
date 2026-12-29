@@ -81,3 +81,19 @@ Use await flowbar.mapSettled(files, upload, { concurrency: 4 }) for an ordered
 array of PromiseSettledResult values. The bar counts fulfilled and rejected items.
 Success means that iteration finished. Inspect each result for individual errors.
 Input errors and caller cancellation still reject the entire operation.
+
+## Stream results
+
+```js
+for await (const row of flowbar.mapIterable(records, transform, {
+  concurrency: 4, bufferSize: 8
+})) {
+  await save(row);
+}
+```
+
+Results follow input order unless ordered is false. The buffer includes active work
+and results waiting for the consumer. Its default size is the concurrency limit.
+A slow consumer stops new reads when the buffer fills. Breaking the loop requests
+cancellation and waits for active callbacks. Pass their signal to long operations.
+The bar measures mapped items, not downstream writes.

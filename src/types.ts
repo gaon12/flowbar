@@ -1,5 +1,6 @@
 import type { Transform } from "node:stream";
 import type { ProgressBar } from "./progress.js";
+import type { IterableMapOptions } from "./results.js";
 
 export type FlowbarMode = "auto" | "determinate" | "counting" | "indeterminate";
 
@@ -171,6 +172,11 @@ export interface FlowbarFunction {
     work: (signal: AbortSignal) => PromiseLike<T> | T,
     options?: FlowbarPromiseOptions,
   ): Promise<T>;
+  mapIterable<T, R>(
+    input: Iterable<T> | AsyncIterable<T>,
+    mapper: FlowbarMapper<T, R>,
+    options?: IterableMapOptions,
+  ): AsyncGenerator<R>;
   mapSettled<T, R>(
     input: Iterable<T> | AsyncIterable<T>,
     mapper: FlowbarMapper<T, R>,

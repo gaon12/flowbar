@@ -1,3 +1,7 @@
+import { streamResults } from "./results.js";
+
+export type { IterableMapOptions } from "./results.js";
+
 import { flowbar } from "./iterables.js";
 import { createProgressBar, ProgressBar } from "./progress.js";
 import {
@@ -24,6 +28,8 @@ export function configure(defaultOptions: FlowbarOptions = {}): FlowbarFunction 
   configured.spinner = configured.wait;
   configured.promise = (work, options = {}) =>
     trackPromise(work, { ...defaultOptions, ...options });
+  configured.mapIterable = (input, mapper, options = {}) =>
+    streamResults(input, mapper, { ...defaultOptions, ...options });
   configured.mapSettled = (input, mapper, options = {}) =>
     settle(input, mapper, { ...defaultOptions, ...options });
   configured.map = (input, mapper, options = {}) =>
@@ -42,6 +48,7 @@ export function configure(defaultOptions: FlowbarOptions = {}): FlowbarFunction 
 const flowbarApi = configure();
 
 export const {
+  mapIterable,
   promise,
   mapSettled,
   create,

@@ -1,5 +1,6 @@
 import type { Transform } from "node:stream";
 import type { ProgressBar } from "./progress.js";
+import type { IterableMapOptions } from "./results.js";
 export type FlowbarMode = "auto" | "determinate" | "counting" | "indeterminate";
 export type FlowbarAnimation = "spinner" | "marquee" | "bounce" | "pulse";
 export type FlowbarRendererName = "auto" | "terminal" | "plain" | "silent" | "json" | "memory";
@@ -136,6 +137,7 @@ export interface FlowbarFunction {
     indeterminate(options?: FlowbarOptions): ProgressBar;
     spinner(options?: FlowbarOptions): ProgressBar;
     promise<T>(work: (signal: AbortSignal) => PromiseLike<T> | T, options?: FlowbarPromiseOptions): Promise<T>;
+    mapIterable<T, R>(input: Iterable<T> | AsyncIterable<T>, mapper: FlowbarMapper<T, R>, options?: IterableMapOptions): AsyncGenerator<R>;
     mapSettled<T, R>(input: Iterable<T> | AsyncIterable<T>, mapper: FlowbarMapper<T, R>, options?: FlowbarMapOptions): Promise<PromiseSettledResult<R>[]>;
     map<T, R>(input: Iterable<T> | AsyncIterable<T>, mapper: FlowbarMapper<T, R>, options?: FlowbarMapOptions): Promise<R[]>;
     each<T>(input: Iterable<T> | AsyncIterable<T>, handler: FlowbarHandler<T>, options?: FlowbarMapOptions): Promise<void>;
