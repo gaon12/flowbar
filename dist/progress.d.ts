@@ -22,6 +22,7 @@ export declare class ProgressBar {
     private readonly renderer;
     private readonly closeListeners;
     private abortHandler;
+    private delayTimer?;
     private animationTimer;
     constructor(options?: FlowbarOptions);
     get options(): Readonly<RequiredNormalizedFlowbarOptions>;

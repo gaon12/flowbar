@@ -1,7 +1,7 @@
 import { closeIterator, toAsyncIterator } from "./iterables.js";
 import { normalizeConcurrency } from "./options.js";
 import { createProgressBar } from "./progress.js";
-import { ensureNotAborted, inferTotal, makeAbortError } from "./utils.js";
+import { ensureNotAborted, inferTotal, isAbortErrorLike, makeAbortError } from "./utils.js";
 export async function runWithProgress(input, handler, options, collectResults, progressBar, finishBar = true) {
     const size = inferTotal(input);
     const total = options.total ?? size;
@@ -120,4 +120,40 @@ export async function eachWithProgress(input, handler, options = {}) {
         throw new TypeError("flowbar.each(input, handler) expects handler to be a function.");
     }
     await runWithProgress(input, handler, options, false);
+}
+export async function mapSettled(input, mapper, options = {}) {
+    if (typeof mapper !== "function")
+        throw new TypeError("Expected a mapper function.");
+    let succeeded = 0, failed = 0;
+    return mapWithProgress(input, async (item, index, bar, signal) => {
+        let result;
+        try {
+            const value = await mapper(item, index, bar, signal);
+            succeeded++;
+            result = { status: "fulfilled", value };
+        }
+        catch (reason) {
+            ensureNotAborted(signal);
+            failed++;
+            result = { status: "rejected", reason };
+        }
+        bar.setPostfix({ ...options.postfix, succeeded, failed });
+        return result;
+    }, options);
+}
+export async function trackPromise(work, options = {}) {
+    const signal = options.signal ?? new AbortController().signal;
+    ensureNotAborted(signal);
+    const bar = createProgressBar({ ...options, mode: "indeterminate" });
+    try {
+        ensureNotAborted(signal);
+        const result = await work(signal);
+        ensureNotAborted(signal);
+        bar.succeed(options.success);
+        return result;
+    }
+    catch (error) {
+        bar.finishWithError(options.failure && !isAbortErrorLike(error) ? options.failure : error);
+        throw error;
+    }
 }

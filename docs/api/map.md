@@ -74,3 +74,10 @@ cleanup runs in the background because some generators queue return() behind
 next(). Pass the caller's signal to the data source too if it needs to stop I/O.
 
 A failed read stops queued reads. If closing the bar also fails, onRenderError receives the secondary error. The caller still receives the work error. JSON log records include barId, timestamp in milliseconds, and the label when present. Counters reject overflow before changing state.
+
+## Finish independent items after a failure
+
+Use await flowbar.mapSettled(files, upload, { concurrency: 4 }) for an ordered
+array of PromiseSettledResult values. The bar counts fulfilled and rejected items.
+Success means that iteration finished. Inspect each result for individual errors.
+Input errors and caller cancellation still reject the entire operation.

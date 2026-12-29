@@ -81,6 +81,7 @@ export type FlowbarOptions = {
   postfix?: Record<string, unknown>;
   preset?: FlowbarPreset;
   spinnerFrames?: readonly string[];
+  delay?: number;
   stallAfter?: number;
   rateSmoothing?: number;
   minElapsedMsForEta?: number;
@@ -111,6 +112,7 @@ export type RequiredNormalizedFlowbarOptions = FlowbarOptions & {
   spinnerFrames?: string[];
 };
 
+export type FlowbarPromiseOptions = FlowbarOptions & { success?: string; failure?: string };
 export type FlowbarMapOptions = FlowbarOptions & {
   concurrency?: number;
 };
@@ -165,6 +167,15 @@ export interface FlowbarFunction {
   wait(options?: FlowbarOptions): ProgressBar;
   indeterminate(options?: FlowbarOptions): ProgressBar;
   spinner(options?: FlowbarOptions): ProgressBar;
+  promise<T>(
+    work: (signal: AbortSignal) => PromiseLike<T> | T,
+    options?: FlowbarPromiseOptions,
+  ): Promise<T>;
+  mapSettled<T, R>(
+    input: Iterable<T> | AsyncIterable<T>,
+    mapper: FlowbarMapper<T, R>,
+    options?: FlowbarMapOptions,
+  ): Promise<PromiseSettledResult<R>[]>;
   map<T, R>(
     input: Iterable<T> | AsyncIterable<T>,
     mapper: FlowbarMapper<T, R>,

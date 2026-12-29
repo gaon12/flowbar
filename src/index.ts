@@ -1,6 +1,11 @@
 import { flowbar } from "./iterables.js";
 import { createProgressBar, ProgressBar } from "./progress.js";
-import { eachWithProgress, mapWithProgress } from "./runners.js";
+import {
+  eachWithProgress,
+  mapWithProgress,
+  mapSettled as settle,
+  trackPromise,
+} from "./runners.js";
 import { streamWithProgress } from "./streams.js";
 import { createGroup, task as runTask } from "./tasks.js";
 import type { FlowbarFunction, FlowbarOptions } from "./types.js";
@@ -17,6 +22,10 @@ export function configure(defaultOptions: FlowbarOptions = {}): FlowbarFunction 
     createProgressBar({ ...defaultOptions, ...options, mode: "indeterminate" });
   configured.indeterminate = configured.wait;
   configured.spinner = configured.wait;
+  configured.promise = (work, options = {}) =>
+    trackPromise(work, { ...defaultOptions, ...options });
+  configured.mapSettled = (input, mapper, options = {}) =>
+    settle(input, mapper, { ...defaultOptions, ...options });
   configured.map = (input, mapper, options = {}) =>
     mapWithProgress(input, mapper, { ...defaultOptions, ...options });
   configured.each = (input, handler, options = {}) =>
@@ -32,7 +41,19 @@ export function configure(defaultOptions: FlowbarOptions = {}): FlowbarFunction 
 
 const flowbarApi = configure();
 
-export const { create, wait, spinner, indeterminate, map, each, stream, group, task } = flowbarApi;
+export const {
+  promise,
+  mapSettled,
+  create,
+  wait,
+  spinner,
+  indeterminate,
+  map,
+  each,
+  stream,
+  group,
+  task,
+} = flowbarApi;
 
 export default flowbarApi;
 
@@ -49,6 +70,7 @@ export type {
   FlowbarMode,
   FlowbarOptions,
   FlowbarPreset,
+  FlowbarPromiseOptions,
   FlowbarRenderCallback,
   FlowbarRendererName,
   FlowbarSnapshot,

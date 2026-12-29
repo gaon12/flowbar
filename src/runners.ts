@@ -1,8 +1,13 @@
 import { closeIterator, toAsyncIterator } from "./iterables.js";
 import { normalizeConcurrency } from "./options.js";
 import { createProgressBar, type ProgressBar } from "./progress.js";
-import type { FlowbarHandler, FlowbarMapOptions, FlowbarMapper } from "./types.js";
-import { ensureNotAborted, inferTotal, makeAbortError } from "./utils.js";
+import type {
+  FlowbarHandler,
+  FlowbarMapOptions,
+  FlowbarMapper,
+  FlowbarPromiseOptions,
+} from "./types.js";
+import { ensureNotAborted, inferTotal, isAbortErrorLike, makeAbortError } from "./utils.js";
 
 export type WorkItem<T> =
   | { done: true; value: undefined; index: -1 }
@@ -161,4 +166,51 @@ export async function eachWithProgress<T>(
     throw new TypeError("flowbar.each(input, handler) expects handler to be a function.");
   }
   await runWithProgress(input, handler, options, false);
+}
+
+export async function mapSettled<T, R>(
+  input: Iterable<T> | AsyncIterable<T>,
+  mapper: FlowbarMapper<T, R>,
+  options: FlowbarMapOptions = {},
+): Promise<PromiseSettledResult<R>[]> {
+  if (typeof mapper !== "function") throw new TypeError("Expected a mapper function.");
+  let succeeded = 0,
+    failed = 0;
+  return mapWithProgress<T, PromiseSettledResult<R>>(
+    input,
+    async (item, index, bar, signal) => {
+      let result: PromiseSettledResult<R>;
+      try {
+        const value = await mapper(item, index, bar, signal);
+        succeeded++;
+        result = { status: "fulfilled", value };
+      } catch (reason) {
+        ensureNotAborted(signal);
+        failed++;
+        result = { status: "rejected", reason };
+      }
+      bar.setPostfix({ ...options.postfix, succeeded, failed });
+      return result;
+    },
+    options,
+  );
+}
+
+export async function trackPromise<T>(
+  work: (signal: AbortSignal) => PromiseLike<T> | T,
+  options: FlowbarPromiseOptions = {},
+): Promise<T> {
+  const signal = options.signal ?? new AbortController().signal;
+  ensureNotAborted(signal);
+  const bar = createProgressBar({ ...options, mode: "indeterminate" });
+  try {
+    ensureNotAborted(signal);
+    const result = await work(signal);
+    ensureNotAborted(signal);
+    bar.succeed(options.success);
+    return result;
+  } catch (error) {
+    bar.finishWithError(options.failure && !isAbortErrorLike(error) ? options.failure : error);
+    throw error;
+  }
 }

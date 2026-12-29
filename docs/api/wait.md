@@ -67,3 +67,11 @@ bar.succeed("done");
 - indeterminate 작업의 단일 진입점은 `wait(options)`입니다.
 - `status`는 `setStatus(status)`로 바꿀 수 있습니다.
 - animation timer는 bar 종료 시 정리됩니다.
+
+## Track one operation
+
+Use await flowbar.promise(signal => fetch(url, { signal }), { label: "Fetch", delay: 200 }).
+The callback receives the cancellation signal. Its value or original error goes back
+to the caller. Set success and failure to customize the final messages.
+The delay option on any bar hides progress and the final line for fast operations.
+Explicit log calls still write immediately.

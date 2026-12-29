@@ -43,6 +43,7 @@ export class ProgressBar {
   private readonly renderer: Renderer;
   private readonly closeListeners: Set<FlowbarCloseCallback>;
   private abortHandler: (() => void) | undefined;
+  private delayTimer?: ReturnType<typeof setTimeout>;
   private animationTimer: ReturnType<typeof setInterval> | undefined;
 
   constructor(options: FlowbarOptions = {}) {
@@ -78,8 +79,22 @@ export class ProgressBar {
     }
 
     try {
-      this.renderer.register(this);
-      this.syncAnimationTimer();
+      const show = () => {
+        this.delayTimer = undefined;
+        this.renderer.register(this);
+        this.syncAnimationTimer();
+      };
+      const delay = options.delay ?? 0;
+      if (delay > 0) {
+        this.delayTimer = setTimeout(() => {
+          try {
+            show();
+          } catch (error) {
+            this.normalizedOptions.onRenderError?.(error);
+          }
+        }, delay);
+        this.delayTimer.unref();
+      } else show();
     } catch (error) {
       this.closedValue = true;
       if (this.abortHandler)
@@ -250,11 +265,12 @@ export class ProgressBar {
     if (this.closedValue) {
       return;
     }
-    this.renderer.update(this, force);
+    if (!this.delayTimer) this.renderer.update(this, force);
   }
 
   private shouldRunAnimation(): boolean {
     return (
+      !this.delayTimer &&
       !this.closedValue &&
       this.pausedAt == null &&
       this.normalizedOptions.enabled &&
@@ -444,7 +460,10 @@ export class ProgressBar {
     this.finishMessage = finalMessage;
     const errors: unknown[] = [];
     try {
-      this.renderer.finalize(this, state, finalMessage, this.normalizedOptions.leave);
+      if (this.delayTimer) {
+        clearTimeout(this.delayTimer);
+        this.delayTimer = undefined;
+      } else this.renderer.finalize(this, state, finalMessage, this.normalizedOptions.leave);
     } catch (error) {
       errors.push(error);
     }
