@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import test from "node:test";
 import flowbar from "flowbar";
 
@@ -101,6 +102,41 @@ test("cancelling a step rejects the task and blocks later steps", async () => {
       },
       { ...options, signal: controller.signal },
     ),
+    { name: "AbortError" },
+  );
+});
+
+test("a separate step signal cancels work and releases both listeners", async () => {
+  const parent = new AbortController();
+  const child = new AbortController();
+  await assert.rejects(
+    flowbar.task(
+      "parent",
+      (task) => task.progress("child", [1], () => child.abort(), { signal: child.signal }),
+      { renderer: "silent", signal: parent.signal },
+    ),
+    { name: "AbortError" },
+  );
+  assert.equal(parent.signal.aborted, false);
+  for (const controller of [parent, child])
+    assert.equal(getEventListeners(controller.signal, "abort").length, 0);
+});
+test("caller cancellation interrupts a pending input read", { timeout: 2000 }, async () => {
+  const controller = new AbortController();
+  const source = {
+    [Symbol.asyncIterator]() {
+      return this;
+    },
+    next() {
+      queueMicrotask(() => controller.abort());
+      return new Promise(() => {});
+    },
+  };
+  await assert.rejects(
+    flowbar.each(source, () => assert.fail("unexpected item"), {
+      ...options,
+      signal: controller.signal,
+    }),
     { name: "AbortError" },
   );
 });

@@ -84,15 +84,31 @@ export async function task<T>(
       root.setLabel(stepLabel).setStatus("running").update(0).setTotal(total);
       const parent = options.signal;
       const child = progressOptions.signal;
-      const signal = parent && child ? AbortSignal.any([parent, child]) : (parent ?? child);
-      await runWithProgress(
-        items,
-        itemHandler,
-        { ...options, ...progressOptions, signal, label: stepLabel, total },
-        false,
-        root,
-        false,
-      );
+      // Early Node 20 releases do not provide AbortSignal.any().
+      const combined = parent && child && parent !== child ? new AbortController() : undefined;
+      const cancel = () => combined?.abort();
+      if (combined) {
+        ensureNotAborted(child);
+        parent?.addEventListener("abort", cancel, { once: true });
+        child?.addEventListener("abort", cancel, { once: true });
+      }
+      const signal = combined?.signal ?? parent ?? child;
+      try {
+        ensureNotAborted(parent);
+        await runWithProgress(
+          items,
+          itemHandler,
+          { ...options, ...progressOptions, signal, label: stepLabel, total },
+          false,
+          root,
+          false,
+        );
+      } finally {
+        if (combined) {
+          parent?.removeEventListener("abort", cancel);
+          child?.removeEventListener("abort", cancel);
+        }
+      }
     },
   };
   try {

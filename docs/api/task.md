@@ -20,3 +20,6 @@ Call controller.abort() to cancel. A cancelled task rejects with AbortError
 and skips any steps that have not started. Pass the signal to active operations
 so they can stop promptly. A separate progress signal can cancel that step
 without replacing the parent signal.
+
+A step removes its cancellation listeners when it finishes. Cancelling a step
+does not abort the parent controller. An uncaught AbortError still ends the task.
