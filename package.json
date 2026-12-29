@@ -60,5 +60,8 @@
     "@biomejs/biome": "^2.5.12",
     "@types/node": "^24.0.0",
     "typescript": "^5.8.0"
+  },
+  "bin": {
+    "flowbar": "dist/cli.js"
   }
 }
