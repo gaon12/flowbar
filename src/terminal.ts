@@ -48,7 +48,7 @@ export class TerminalHub {
     this.render(true);
   }
   update(bar: ProgressBar, force = false): void {
-    this.render(force, bar.options.interval);
+    this.render(force, bar.interval);
   }
   finalize(bar: ProgressBar, state: RendererFinishState, message: string, leave: boolean): void {
     this.entries.delete(bar.id);

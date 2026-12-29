@@ -71,7 +71,11 @@ export class ProgressBar {
     this.emit("start");
     if (this.normalizedOptions.signal) {
       this.abortHandler = () => {
-        this.cancel("aborted");
+        try {
+          this.cancel("aborted");
+        } catch (error) {
+          this.reportRenderError(error);
+        }
       };
       if (this.normalizedOptions.signal.aborted) {
         this.cancel("aborted");
@@ -108,6 +112,10 @@ export class ProgressBar {
       }
       throw error;
     }
+  }
+
+  get interval(): number {
+    return this.normalizedOptions.interval;
   }
 
   get options(): Readonly<RequiredNormalizedFlowbarOptions> {

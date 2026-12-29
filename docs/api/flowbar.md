@@ -88,3 +88,9 @@ returns a callable function with its own defaults. Per-call options take priorit
 
 Breaking out of a loop closes the wrapper. An exception in the loop body also
 closes it. The iterator cannot see the error thrown by the consumer.
+
+## Silent iteration
+
+Silent wrappers skip per-item timing when no event listener is present. Input
+validation, cancellation and iterator cleanup still run. Attach onEvent to observe
+each increment. Manual bars always track their counters, including in silent mode.

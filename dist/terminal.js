@@ -38,7 +38,7 @@ export class TerminalHub {
         this.render(true);
     }
     update(bar, force = false) {
-        this.render(force, bar.options.interval);
+        this.render(force, bar.interval);
     }
     finalize(bar, state, message, leave) {
         this.entries.delete(bar.id);

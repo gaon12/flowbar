@@ -54,3 +54,19 @@ test("a theme keeps the same width in ASCII output", () => {
   assert.match(lines[0], /\.{3}/);
   bar.close();
 });
+
+test("silent wrappers count when observed and still handle cancellation", () => {
+  const seen = [];
+  assert.deepEqual(
+    [...f([1, 2], { renderer: "silent", onEvent: (e) => seen.push(e.snapshot.current) })],
+    [1, 2],
+  );
+  assert.deepEqual(seen, [0, 1, 2, 2]);
+  const c = new AbortController();
+  assert.throws(
+    () => {
+      for (const _item of f([1, 2], { renderer: "silent", signal: c.signal })) c.abort();
+    },
+    { name: "AbortError" },
+  );
+});

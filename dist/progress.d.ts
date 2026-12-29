@@ -25,6 +25,7 @@ export declare class ProgressBar {
     private delayTimer?;
     private animationTimer;
     constructor(options?: FlowbarOptions);
+    get interval(): number;
     get options(): Readonly<RequiredNormalizedFlowbarOptions>;
     get current(): number;
     get total(): number | undefined;

@@ -5,13 +5,16 @@ export function wrapSyncIterable(input, options = {}) {
     function* generator() {
         ensureNotAborted(options.signal);
         const bar = createProgressBar({ ...options, total });
+        // No consumer can observe per-item counters on a silent wrapper without events.
+        const trackItems = options.onEvent || (options.enabled !== false && options.renderer !== "silent");
         let completedNormally = false;
         try {
             for (const item of input) {
                 ensureNotAborted(options.signal);
                 yield item;
                 ensureNotAborted(options.signal);
-                bar.increment(1);
+                if (trackItems)
+                    bar.increment(1);
             }
             completedNormally = true;
             bar.succeed();
@@ -33,13 +36,16 @@ export function wrapAsyncIterable(input, options = {}) {
     async function* generator() {
         ensureNotAborted(options.signal);
         const bar = createProgressBar({ ...options, total });
+        // No consumer can observe per-item counters on a silent wrapper without events.
+        const trackItems = options.onEvent || (options.enabled !== false && options.renderer !== "silent");
         let completedNormally = false;
         try {
             for await (const item of input) {
                 ensureNotAborted(options.signal);
                 yield item;
                 ensureNotAborted(options.signal);
-                bar.increment(1);
+                if (trackItems)
+                    bar.increment(1);
             }
             completedNormally = true;
             bar.succeed();
