@@ -1,7 +1,7 @@
 import { closeIterator, toAsyncIterator } from "./iterables.js";
 import { normalizeConcurrency } from "./options.js";
 import { createProgressBar } from "./progress.js";
-import { ensureNotAborted, inferTotal, isAbortErrorLike } from "./utils.js";
+import { ensureNotAborted, inferTotal, isAbortErrorLike, makeAbortError } from "./utils.js";
 export async function runWithProgress(input, handler, options, collectResults, progressBar, finishBar = true) {
     const size = inferTotal(input);
     const total = options.total ?? size;
@@ -16,6 +16,33 @@ export async function runWithProgress(input, handler, options, collectResults, p
     let stopped = false;
     let failed = false;
     let firstError;
+    const controller = new AbortController();
+    let interruptRead;
+    let abandonedRead = false;
+    function stop(error) {
+        if (failed)
+            return;
+        stopped = failed = true;
+        firstError = error;
+        interruptRead?.();
+        controller.abort(error);
+    }
+    const onAbort = () => stop(makeAbortError());
+    // Only one read can be active because nextItem serializes access.
+    async function read() {
+        const interrupted = new Promise((resolve) => {
+            interruptRead = () => {
+                abandonedRead = true;
+                resolve({ done: true, value: undefined });
+            };
+        });
+        try {
+            return await Promise.race([iterator.next(), interrupted]);
+        }
+        finally {
+            interruptRead = undefined;
+        }
+    }
     async function nextItem() {
         const run = iteratorLock.then(async () => {
             if (stopped) {
@@ -23,7 +50,7 @@ export async function runWithProgress(input, handler, options, collectResults, p
             }
             ensureNotAborted(options.signal);
             const index = nextIndex;
-            const result = await iterator.next();
+            const result = await read();
             ensureNotAborted(options.signal);
             if (result.done || stopped) {
                 stopped = true;
@@ -42,7 +69,7 @@ export async function runWithProgress(input, handler, options, collectResults, p
                 return;
             }
             ensureNotAborted(options.signal);
-            const mapped = await handler(item.value, item.index, bar);
+            const mapped = await handler(item.value, item.index, bar, controller.signal);
             ensureNotAborted(options.signal);
             if (collectResults) {
                 results[item.index] = mapped;
@@ -51,13 +78,8 @@ export async function runWithProgress(input, handler, options, collectResults, p
         }
     }
     try {
-        await Promise.all(Array.from({ length: concurrency }, () => worker().catch((error) => {
-            stopped = true;
-            if (!failed) {
-                failed = true;
-                firstError = error;
-            }
-        })));
+        options.signal?.addEventListener("abort", onAbort, { once: true });
+        await Promise.all(Array.from({ length: concurrency }, () => worker().catch(stop)));
         if (failed)
             throw firstError;
         ensureNotAborted(options.signal);
@@ -69,7 +91,12 @@ export async function runWithProgress(input, handler, options, collectResults, p
     catch (error) {
         stopped = true;
         try {
-            await closeIterator(iterator);
+            const cleanup = closeIterator(iterator);
+            // Async generators can queue return() behind a read that never settles.
+            if (abandonedRead)
+                void cleanup.catch(() => undefined);
+            else
+                await cleanup;
         }
         catch {
             /* Preserve the original work error. */
@@ -83,6 +110,9 @@ export async function runWithProgress(input, handler, options, collectResults, p
             }
         }
         throw error;
+    }
+    finally {
+        options.signal?.removeEventListener("abort", onAbort);
     }
 }
 export async function mapWithProgress(input, mapper, options = {}) {

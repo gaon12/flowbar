@@ -2,7 +2,7 @@ import { closeIterator, toAsyncIterator } from "./iterables.js";
 import { normalizeConcurrency } from "./options.js";
 import { createProgressBar, type ProgressBar } from "./progress.js";
 import type { FlowbarHandler, FlowbarMapOptions, FlowbarMapper } from "./types.js";
-import { ensureNotAborted, inferTotal, isAbortErrorLike } from "./utils.js";
+import { ensureNotAborted, inferTotal, isAbortErrorLike, makeAbortError } from "./utils.js";
 
 export type WorkItem<T> =
   | { done: true; value: undefined; index: -1 }
@@ -50,6 +50,35 @@ export async function runWithProgress<T, R>(
   let failed = false;
   let firstError: unknown;
 
+  const controller = new AbortController();
+  let interruptRead: (() => void) | undefined;
+  let abandonedRead = false;
+
+  function stop(error: unknown) {
+    if (failed) return;
+    stopped = failed = true;
+    firstError = error;
+    interruptRead?.();
+    controller.abort(error);
+  }
+
+  const onAbort = () => stop(makeAbortError());
+
+  // Only one read can be active because nextItem serializes access.
+  async function read() {
+    const interrupted = new Promise<IteratorResult<T>>((resolve) => {
+      interruptRead = () => {
+        abandonedRead = true;
+        resolve({ done: true, value: undefined });
+      };
+    });
+    try {
+      return await Promise.race([iterator.next(), interrupted]);
+    } finally {
+      interruptRead = undefined;
+    }
+  }
+
   async function nextItem(): Promise<WorkItem<T>> {
     const run: Promise<WorkItem<T>> = iteratorLock.then(async (): Promise<WorkItem<T>> => {
       if (stopped) {
@@ -57,7 +86,7 @@ export async function runWithProgress<T, R>(
       }
       ensureNotAborted(options.signal);
       const index = nextIndex;
-      const result = await iterator.next();
+      const result = await read();
       ensureNotAborted(options.signal);
       if (result.done || stopped) {
         stopped = true;
@@ -77,7 +106,7 @@ export async function runWithProgress<T, R>(
         return;
       }
       ensureNotAborted(options.signal);
-      const mapped = await handler(item.value, item.index, bar);
+      const mapped = await handler(item.value, item.index, bar, controller.signal);
       ensureNotAborted(options.signal);
       if (collectResults) {
         results[item.index] = mapped as R;
@@ -87,17 +116,8 @@ export async function runWithProgress<T, R>(
   }
 
   try {
-    await Promise.all(
-      Array.from({ length: concurrency }, () =>
-        worker().catch((error) => {
-          stopped = true;
-          if (!failed) {
-            failed = true;
-            firstError = error;
-          }
-        }),
-      ),
-    );
+    options.signal?.addEventListener("abort", onAbort, { once: true });
+    await Promise.all(Array.from({ length: concurrency }, () => worker().catch(stop)));
     if (failed) throw firstError;
     ensureNotAborted(options.signal);
     if (finishBar) {
@@ -107,7 +127,10 @@ export async function runWithProgress<T, R>(
   } catch (error) {
     stopped = true;
     try {
-      await closeIterator(iterator);
+      const cleanup = closeIterator(iterator);
+      // Async generators can queue return() behind a read that never settles.
+      if (abandonedRead) void cleanup.catch(() => undefined);
+      else await cleanup;
     } catch {
       /* Preserve the original work error. */
     }
@@ -119,6 +142,8 @@ export async function runWithProgress<T, R>(
       }
     }
     throw error;
+  } finally {
+    options.signal?.removeEventListener("abort", onAbort);
   }
 }
 

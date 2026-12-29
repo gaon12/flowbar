@@ -53,20 +53,22 @@ await flowbar.each(
 );
 ```
 
-## AbortSignal
+## Cancellation and cleanup
+
+The fourth argument of each callback is an AbortSignal shared by the workers.
+Pass it to operations that support cancellation.
 
 ```js
-const controller = new AbortController();
-
-await flowbar.map(items, worker, {
-  concurrency: 8,
-  signal: controller.signal,
-});
+await flowbar.each(urls, async (url, index, bar, signal) => {
+  const response = await fetch(url, { signal });
+  await response.text();
+}, { concurrency: 4, signal: controller.signal });
 ```
 
-## Error and Cleanup
+When a callback fails or the caller cancels, Flowbar stops reading new items,
+signals active callbacks, and waits for them to finish. A callback that ignores
+the signal can still delay rejection. The first error takes priority.
 
-- mapper 또는 handler가 실패하면 bar는 failure 상태로 종료되고 원래 error를 다시 던집니다.
-- async iterator 입력에 `return()`이 있으면 실패 시 호출합니다.
-- 이미 실행 중인 concurrent mapper는 JavaScript promise semantics상 강제 중단하지 않습니다. 취소가 필요하면 `AbortSignal`을 mapper 내부 작업에도 전달합니다.
-- 실패하면 새 작업 배정을 멈추고 이미 실행 중인 mapper가 정리된 후 원래 오류를 다시 던집니다. 따라서 끝나지 않는 mapper는 반환도 지연시킵니다.
+Flowbar calls iterator.return() when available. If next() is still pending,
+cleanup runs in the background because some generators queue return() behind
+next(). Pass the caller's signal to the data source too if it needs to stop I/O.
