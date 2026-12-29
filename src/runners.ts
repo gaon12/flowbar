@@ -35,8 +35,11 @@ export async function runWithProgress<T, R>(
   finishBar = true,
   // biome-ignore lint/suspicious/noConfusingVoidType: implementation serves both array and void overloads.
 ): Promise<R[] | void> {
-  const total = options.total ?? inferTotal(input);
-  const concurrency = normalizeConcurrency(options.concurrency);
+  const size = inferTotal(input);
+  const total = options.total ?? size;
+  const limit = normalizeConcurrency(options.concurrency);
+  const concurrency =
+    size != null && Number.isSafeInteger(size) ? Math.min(limit, Math.max(1, size)) : limit;
   ensureNotAborted(options.signal);
   const iterator = toAsyncIterator(input);
   const bar = progressBar || createProgressBar({ ...options, total });

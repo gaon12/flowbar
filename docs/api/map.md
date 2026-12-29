@@ -32,7 +32,7 @@ const results = await flowbar.map(
 ## concurrency
 
 기본값은 `1`입니다.
-`concurrency`는 finite number이고 1 이상이어야 합니다.
+Use an integer from 1 to 1024 for concurrency. A known input size limits the worker count. A custom progress total does not change that limit.
 
 ```js
 await flowbar.map(items, worker, { concurrency: 4 });

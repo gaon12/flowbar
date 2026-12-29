@@ -82,7 +82,7 @@ const results = await flowbar.map(
 );
 ```
 
-`map` returns results in input order. `concurrency` must be a finite number greater than or equal to 1.
+`map` returns results in input order. Use an integer from 1 to 1024 for concurrency. A known input size limits the worker count. A custom progress total does not change that limit.
 
 Use `each` when no result array is needed:
 

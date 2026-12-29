@@ -3,8 +3,10 @@ import { normalizeConcurrency } from "./options.js";
 import { createProgressBar } from "./progress.js";
 import { ensureNotAborted, inferTotal, isAbortErrorLike } from "./utils.js";
 export async function runWithProgress(input, handler, options, collectResults, progressBar, finishBar = true) {
-    const total = options.total ?? inferTotal(input);
-    const concurrency = normalizeConcurrency(options.concurrency);
+    const size = inferTotal(input);
+    const total = options.total ?? size;
+    const limit = normalizeConcurrency(options.concurrency);
+    const concurrency = size != null && Number.isSafeInteger(size) ? Math.min(limit, Math.max(1, size)) : limit;
     ensureNotAborted(options.signal);
     const iterator = toAsyncIterator(input);
     const bar = progressBar || createProgressBar({ ...options, total });

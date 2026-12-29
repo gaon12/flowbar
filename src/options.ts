@@ -81,9 +81,9 @@ export function normalizeConcurrency(value: unknown): number {
   if (value == null) {
     return 1;
   }
-  const concurrency = Math.floor(assertFiniteNumber(value, "concurrency"));
-  if (concurrency < 1) {
-    throw new RangeError("concurrency must be greater than or equal to 1.");
+  const concurrency = assertFiniteNumber(value, "concurrency");
+  if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 1024) {
+    throw new RangeError("concurrency must be an integer from 1 to 1024.");
   }
   return concurrency;
 }
