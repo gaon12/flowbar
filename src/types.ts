@@ -131,6 +131,9 @@ export type RequiredNormalizedFlowbarOptions = FlowbarOptions & {
 export type FlowbarPromiseOptions = FlowbarOptions & { success?: string; failure?: string };
 export type FlowbarMapOptions = FlowbarOptions & {
   concurrency?: number;
+  retries?: number;
+  retryDelay?: number;
+  rateLimit?: number;
 };
 
 export type FlowbarStreamOptions = FlowbarOptions & {

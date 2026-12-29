@@ -1,8 +1,10 @@
 import { closeIterator, toAsyncIterator } from "./iterables.js";
 import { normalizeConcurrency } from "./options.js";
+import { withPolicy } from "./policy.js";
 import { createProgressBar } from "./progress.js";
 import { ensureNotAborted, inferTotal, isAbortErrorLike, makeAbortError } from "./utils.js";
 export async function runWithProgress(input, handler, options, collectResults, progressBar, finishBar = true) {
+    const execute = withPolicy(handler, options);
     const size = inferTotal(input);
     const total = options.total ?? size;
     const limit = normalizeConcurrency(options.concurrency);
@@ -69,7 +71,7 @@ export async function runWithProgress(input, handler, options, collectResults, p
                 return;
             }
             ensureNotAborted(options.signal);
-            const mapped = await handler(item.value, item.index, bar, controller.signal);
+            const mapped = await execute(item.value, item.index, bar, controller.signal);
             ensureNotAborted(options.signal);
             if (collectResults) {
                 results[item.index] = mapped;
@@ -124,11 +126,12 @@ export async function eachWithProgress(input, handler, options = {}) {
 export async function mapSettled(input, mapper, options = {}) {
     if (typeof mapper !== "function")
         throw new TypeError("Expected a mapper function.");
+    const execute = withPolicy(mapper, options);
     let succeeded = 0, failed = 0;
     return mapWithProgress(input, async (item, index, bar, signal) => {
         let result;
         try {
-            const value = await mapper(item, index, bar, signal);
+            const value = await execute(item, index, bar, signal);
             succeeded++;
             result = { status: "fulfilled", value };
         }
@@ -139,7 +142,7 @@ export async function mapSettled(input, mapper, options = {}) {
         }
         bar.setPostfix({ ...options.postfix, succeeded, failed });
         return result;
-    }, options);
+    }, { ...options, retries: 0, rateLimit: undefined });
 }
 export async function trackPromise(work, options = {}) {
     const signal = options.signal ?? new AbortController().signal;

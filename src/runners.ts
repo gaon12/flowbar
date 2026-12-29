@@ -1,5 +1,6 @@
 import { closeIterator, toAsyncIterator } from "./iterables.js";
 import { normalizeConcurrency } from "./options.js";
+import { withPolicy } from "./policy.js";
 import { createProgressBar, type ProgressBar } from "./progress.js";
 import type {
   FlowbarHandler,
@@ -40,6 +41,7 @@ export async function runWithProgress<T, R>(
   finishBar = true,
   // biome-ignore lint/suspicious/noConfusingVoidType: implementation serves both array and void overloads.
 ): Promise<R[] | void> {
+  const execute = withPolicy(handler as FlowbarMapper<T, R>, options);
   const size = inferTotal(input);
   const total = options.total ?? size;
   const limit = normalizeConcurrency(options.concurrency);
@@ -111,7 +113,7 @@ export async function runWithProgress<T, R>(
         return;
       }
       ensureNotAborted(options.signal);
-      const mapped = await handler(item.value, item.index, bar, controller.signal);
+      const mapped = await execute(item.value, item.index, bar, controller.signal);
       ensureNotAborted(options.signal);
       if (collectResults) {
         results[item.index] = mapped as R;
@@ -174,6 +176,7 @@ export async function mapSettled<T, R>(
   options: FlowbarMapOptions = {},
 ): Promise<PromiseSettledResult<R>[]> {
   if (typeof mapper !== "function") throw new TypeError("Expected a mapper function.");
+  const execute = withPolicy(mapper, options);
   let succeeded = 0,
     failed = 0;
   return mapWithProgress<T, PromiseSettledResult<R>>(
@@ -181,7 +184,7 @@ export async function mapSettled<T, R>(
     async (item, index, bar, signal) => {
       let result: PromiseSettledResult<R>;
       try {
-        const value = await mapper(item, index, bar, signal);
+        const value = await execute(item, index, bar, signal);
         succeeded++;
         result = { status: "fulfilled", value };
       } catch (reason) {
@@ -192,7 +195,7 @@ export async function mapSettled<T, R>(
       bar.setPostfix({ ...options.postfix, succeeded, failed });
       return result;
     },
-    options,
+    { ...options, retries: 0, rateLimit: undefined },
   );
 }
 

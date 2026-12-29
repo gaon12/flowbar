@@ -121,6 +121,9 @@ export type FlowbarPromiseOptions = FlowbarOptions & {
 };
 export type FlowbarMapOptions = FlowbarOptions & {
     concurrency?: number;
+    retries?: number;
+    retryDelay?: number;
+    rateLimit?: number;
 };
 export type FlowbarStreamOptions = FlowbarOptions & {
     /** Leave completion to the caller when track() is not used. */

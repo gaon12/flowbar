@@ -97,3 +97,12 @@ and results waiting for the consumer. Its default size is the concurrency limit.
 A slow consumer stops new reads when the buffer fills. Breaking the loop requests
 cancellation and waits for active callbacks. Pass their signal to long operations.
 The bar measures mapped items, not downstream writes.
+
+## Limit starts and retry safe operations
+
+Use { concurrency: 4, rateLimit: 10, retries: 2, retryDelay: 500 } to allow
+four active workers and space attempts about 100 ms apart. Each item can run up
+to three times with a 500 ms wait before each retry. Defaults are no rate limit,
+no retries and no extra delay. Only enable retries for operations that are safe
+to repeat. Cancellation and AbortError skip retries. Progress counts items once.
+mapSettled records the last error after retries. Limits apply to one call.
